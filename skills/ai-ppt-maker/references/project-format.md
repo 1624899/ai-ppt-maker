@@ -88,7 +88,7 @@ python scripts/deck_cli.py anchors --source brief.txt --pages 6 --output anchors
 python scripts/deck_cli.py validate --project project.json
 python scripts/deck_cli.py prompts --project project.json --output prompts.json
 python scripts/deck_cli.py normalize --project project.json --work-dir work
-python scripts/deck_cli.py prepare --project project.json --work-dir work --workers 2 --font-name "Microsoft YaHei"
+python scripts/deck_cli.py prepare --project project.json --work-dir work --pages 1 --font-name "Microsoft YaHei"
 python scripts/deck_cli.py validate --project project.json --require-text-boxes --work-dir work
 python scripts/deck_cli.py validate --project project.json --require-text-boxes --mode separate_slides --pages 2
 python scripts/deck_cli.py export --project project.json --work-dir work --output result.pptx
@@ -99,7 +99,7 @@ python scripts/deck_cli.py preview --pptx result.pptx --output-dir previews --pa
 
 `doctor` 输出 Python 依赖的导入状态、PowerPoint COM 的实测渲染状态，以及支持英语、简体中文和繁体中文的本机字体族。Windows 按代表性字符检测覆盖范围。PowerPoint 或字体探测不可用会单独报告，命令仅在必需的 Python 依赖缺失或加载失败时返回退出码 1。
 
-`normalize` 将原稿图保存到 `work/page_XX/reference.png`，第二阶段生图以此为目标。`prepare` 在同一目录生成 `elements.png`、`text_placeholders.json`、`text_boxes.draft.json`、`assets/assets.json` 和 `assets.recomposed.png`。`split` 还会生成 `elements.transparent.png` 和拆分的元素图片。
+`normalize` 将原稿图保存到 `work/page_XX/reference.png`，第二阶段生图以此为目标。`prepare --pages <页码>` 将指定页的 `elements.png`、`text_placeholders.json`、`text_boxes.draft.json`、`assets/assets.json` 和 `assets.recomposed.png` 写入对应目录。`split` 还会生成 `elements.transparent.png` 和拆分的元素图片。
 
 - 草案按候选行给出 `text_boxes`。补入准确原文，并根据语义决定要归并的段落。字号按项目的 `slide_width_inch` 换算，字重、颜色和对齐从差异像素估计。占位文件另有采样到的背景色。草案使用 `--font-name` 指定的字体族，省略时使用 `Microsoft YaHei`。`prepare` 只写工作目录，已有文本框可保留在 `project.json` 中。
 - `cutout_visual_difference` 告警包含页码和主要差异块的像素范围。`canvas_difference_ratio` 是差异像素占全画布的比例，计算时排除锐化等既有图像增强能够解释的色差。`lost_foreground_ratio` 是原先明显区别于声明底色、回拼后变成透明空洞的像素占原可见前景的比例。对照 `elements.png` 和 `assets.recomposed.png` 核实后，调整素材并重新切分。只有用户明确要求不切分时才改用整页底图。
