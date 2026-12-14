@@ -8,7 +8,7 @@
   </p>
   <p align="center">
     <a href="#-效果演示">效果演示</a> •
-    <a href="#-作为-codex-skill-使用">Skill 安装</a> •
+    <a href="#-在-codex-或-antigravity-中使用-skill">Skill 安装</a> •
     <a href="#-快速开始">快速开始</a> •
     <a href="#-核心特性">核心特性</a> •
     <a href="#-架构总览">架构总览</a> •
@@ -27,25 +27,30 @@ AI PPT Maker 是一个端到端的 AI 驱动 PPT 自动制作系统。你可以�
 
 系统采用 **Flask 后端 + React/Vite 前端** 架构，内置完整的 Web 创作工作区，支持任务管理、实时进度追踪、Agent 辅助编辑、图片标注和多图上传预览等交互功能。
 
-## 🧩 作为 Codex Skill 使用
+## 🧩 在 Codex 或 Antigravity 中使用 Skill
 
-仓库内提供可独立发布的 [AI PPT Maker Skill](skills/ai-ppt-maker/SKILL.md)。它随包提供内容锚点、画布适配、元素切分、PowerPoint 回看和 PPTX 导出代码；Codex 负责规划内容并调用内置生图工具生成原稿图与元素图。使用 Skill 无需启动本项目的 Web 服务，也无需配置项目的模型 API。
+[AI PPT Maker Skill](skills/ai-ppt-maker/SKILL.md) 随包提供内容锚点、画布适配、素材切分和 PPTX 导出工具。Codex 或 Antigravity 负责规划内容，并调用各自默认的生图工具。使用 Skill 无需启动本项目的 Web 服务，也无需配置项目的模型 API。
 
-以下命令使用 [skills CLI](https://github.com/vercel-labs/skills) 从 [GitHub Skill 目录](https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker)下载完整文件；需要 Node.js 和 `npx`。
+### 安装
 
-**全局安装**：在任意目录运行，供所有项目使用。
+安装需要 Node.js 22.20 或更高版本以及 `npx`。选一条命令全局安装，供所有项目使用。[skills CLI 支持的客户端与目录](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
 
 ```powershell
+# Codex
 npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker --agent codex --global --copy --yes
+
+# Antigravity
+npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker --agent antigravity --global --copy --yes
 ```
 
-**项目安装**：先进入目标项目根目录再运行，Skill 将安装到该项目的 `.agents/skills`。
+只想安装到当前项目时，先进入项目根目录，再用对应命令去掉 `--global`。两种客户端都会从该项目的 `.agents/skills/` 读取 Skill。
 
-```powershell
-npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker --agent codex --copy --yes
-```
+### 使用
 
-安装后可说“用 `$ai-ppt-maker` 根据这份材料制作 8 页可编辑 PPT”。Skill 的 Python 依赖见其 [requirements.txt](skills/ai-ppt-maker/requirements.txt)；双轮真实回看需要本机 Windows PowerPoint。随包源码保留原项目的非商业使用许可证。
+- **Codex**：输入「用 `$ai-ppt-maker` 根据这份材料制作 8 页可编辑 PPT」。
+- **Antigravity**：输入 `/ai-ppt-maker`，再附上材料和页数要求。[Antigravity Skill 使用文档](https://antigravity.google/docs/skills/#invoking-skills-in-the-antigravity-app)
+
+首次使用请在独立 Python 环境安装 Skill 的 [requirements.txt](skills/ai-ppt-maker/requirements.txt)。Windows 本机回看可使用能通过 `doctor` 渲染检查的 Microsoft PowerPoint 或 WPS 演示。随包源码保留原项目的非商业使用许可证。
 
 ## ⚠️ 注意
 我目前只推荐在 **Codex** 或 **Antigravity** 中使用 `ai-ppt-maker` Skill。Codex 推荐 **GPT-6.2 Sol**，Antigravity 推荐 **Gemini 4 Neon**。生图使用对应平台默认调用的图片模型。
