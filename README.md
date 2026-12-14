@@ -7,6 +7,7 @@
     输入长文内容 → AI 规划版式与风格 → 自动生成精美配图 → 导出可编辑分层 PPTX
   </p>
   <p align="center">
+    <a href="#-效果演示">效果演示</a> •
     <a href="#-作为-codex-skill-使用">Skill 安装</a> •
     <a href="#-快速开始">快速开始</a> •
     <a href="#-核心特性">核心特性</a> •
@@ -59,22 +60,44 @@ npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai
 
 ## 📎 效果演示
 
-- [图片 PPT 演示](图片ppt演示.pptx)：展示系统生成的图片版 PPT 效果。
-- [可编辑效果演示（手动调整）](可编辑效果演示（手动调整）.pptx)：展示导出后可继续编辑和人工微调的分层 PPTX 效果。
+单页制作经验约为 **5 分钟**，使用约 **ChatGPT Plus 5 小时额度的 5%**。耗时与额度随模型、内容和改稿轮数变化。
 
-以下是「图片 PPT 演示」中的实际页面预览；完整效果和可编辑分层结构可下载上面的 PPTX 查看。
+### Gemini Showcase
 
-**项目概览**
+[下载 Geminishowcase.pptx](Geminishowcase.pptx) · 6 页 · 16∶9 · **20 枚原生 Lucide SVG + 2 组内嵌 Excel 图表 + 独立分层素材**
 
-![AI PPT Maker 项目概览演示页](docs/readme-assets/demo-overview.webp)
+以下 6 张预览图均从该 PPTX 导出。下载后可在 PowerPoint 或 WPS 演示中体验。
+- **第 1 / 3 / 5 页**：直接拖拽右侧 3D 玻璃分层模型、独立 3D 蓝金棱镜与三联画廊，底层排版与卡片保持完整；
+- **第 2 / 3 页**：右键单击柱状图或圆环图选择「编辑数据」，修改内嵌 Excel 表格实时驱动图形更新；
+- **全套 6 页**：点击任意图标均为独立 **Lucide 矢量 SVG**，支持无损缩放与一键改色，所有中英文文本框均可自由改字换字体。
 
-**核心能力**
+![封面：AI PPT Maker 高定深色主视觉与 3D 分层玻璃结构](docs/readme-assets/showcase-01-hero.webp)
 
-![AI PPT Maker 核心能力矩阵演示页](docs/readme-assets/demo-capabilities.webp)
+<p align="center">
+  <img src="docs/readme-assets/showcase-02-efficiency.webp" alt="第 2 页：~5 分钟出片与约 5% 额度对比（PowerPoint 原生柱状图）" width="49%">
+  <img src="docs/readme-assets/showcase-03-anatomy.webp" alt="第 3 页：Bento Grid 全要素可编辑解剖（独立 3D 棱镜 + 6 枚 Lucide SVG + 原生圆环图）" width="49%">
+</p>
 
-**生成流程**
+<p align="center">
+  <img src="docs/readme-assets/showcase-04-pipeline.webp" alt="第 4 页：两阶段剥离与本机双轮回看及截图直通模式" width="49%">
+  <img src="docs/readme-assets/showcase-05-styles.webp" alt="第 5 页：深色视觉高潮页与多风格 3D 悬浮画廊" width="49%">
+</p>
 
-![AI PPT Maker 生成流水线演示页](docs/readme-assets/demo-workflow.webp)
+<p align="center">
+  <img src="docs/readme-assets/showcase-06-quickstart.webp" alt="第 6 页：30 秒接入 Codex Skill 终端指令收尾页" width="100%">
+</p>
+
+### GPT Showcase
+
+[下载 Gptshowcase.pptx](Gptshowcase.pptx) · 6 页 · 16∶9 · **12 个独立 Lucide SVG 对象与 3 张原生图表**，包括带次坐标轴的柱线组合图。
+
+![GPT Showcase 封面，深色底上的独立玻璃幻灯片图层](docs/readme-assets/gptshowcase-cover.webp)
+
+![GPT Showcase 内页视觉墙，展示制作效率、可编辑对象、制作流程和截图还原](docs/readme-assets/gptshowcase-visual-wall.webp)
+
+第 3 页可单独选中玻璃配图、文字和 SVG，第 5 页用可编辑柱线组合图还原一张增长简报。下图为本机 WPS 演示编辑态实拍，分别展示配图选择框与原生图表的「编辑数据」菜单。
+
+![WPS 编辑态实拍，玻璃配图选择框与原生图表编辑数据菜单](docs/readme-assets/gptshowcase-editing-wps.webp)
 
 ## 🚀 核心特性
 
