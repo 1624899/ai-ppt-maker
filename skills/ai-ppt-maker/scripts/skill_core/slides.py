@@ -7,6 +7,7 @@ from typing import Any
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Inches, Pt
 
@@ -36,6 +37,31 @@ def _add_assets(slide, manifest_path: Path, slide_width: float, slide_height: fl
         if not (manifest_path.parent / str(asset.get("file", ""))).is_file():
             raise FileNotFoundError(f"元素文件不存在：{asset.get('file')}")
     return add_assets_to_slide(slide, manifest_path, slide_width, slide_height)
+
+
+SHAPE_TYPES = {"rect": MSO_SHAPE.RECTANGLE, "round_rect": MSO_SHAPE.ROUNDED_RECTANGLE, "ellipse": MSO_SHAPE.OVAL}
+
+
+def _add_native_shape(slide, spec: dict[str, Any], inches_per_pixel: float) -> None:
+    def coord(key: str):
+        return Inches(spec[key] * inches_per_pixel)
+
+    left, top = coord("left"), coord("top")
+    if spec["type"] == "line":
+        shape = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, left, top, coord("end_x"), coord("end_y"))
+    else:
+        shape = slide.shapes.add_shape(SHAPE_TYPES[spec["type"]], left, top, coord("width"), coord("height"))
+        if spec.get("fill"):
+            shape.fill.solid()
+            shape.fill.fore_color.rgb = RGBColor.from_string(normalize_hex_color(spec["fill"])[1:])
+        else:
+            shape.fill.background()
+    shape.shadow.inherit = False
+    if spec.get("stroke"):
+        shape.line.color.rgb = RGBColor.from_string(normalize_hex_color(spec["stroke"])[1:])
+        shape.line.width = Pt(spec.get("stroke_pt", 1))
+    else:
+        shape.line.fill.background()
 
 
 def _add_text_box(slide, box: dict[str, Any], canvas_width: int, canvas_height: int, slide_width: float, slide_height: float) -> None:
@@ -116,7 +142,10 @@ def build_presentation(
         background = page_background(project, page)
         asset_slide = _new_slide(presentation, background)
         charts = page.get("charts", [])
-        if page.get("elements_image") or not charts:
+        shapes = page.get("native_shapes", [])
+        for spec in shapes:
+            _add_native_shape(asset_slide, spec, slide_width / canvas_width)
+        if page.get("elements_image") or not (charts or shapes):
             _add_assets(asset_slide, manifest_path, slide_width, slide_height)
         if mode == "separate_slides":
             text_slide = _new_slide(presentation, background)

@@ -4,13 +4,14 @@
 
 ## 项目 JSON
 
-以下是一页项目的示例。多页时按顺序增加 `pages`，`page_no` 从 1 连续编号。文本框在完成两阶段生图后填写。
+以下是一页项目的示例。多页时按顺序增加 `pages`，`page_no` 从 1 连续编号。文本框按规范化原稿填写。
 
 ```json
 {
   "source_mode": "text",
   "source_file": "brief.txt",
-  "canvas": {"width": 1600, "height": 900},
+  "canvas": {"width": 2048, "height": 1152},
+  "design_mode": "professional",
   "slide_width_inch": 13.333333,
   "background_color": "#FFFFFF",
   "parallel_pages": 2,
@@ -53,6 +54,21 @@
 }
 ```
 
+新建文本项目省略 `canvas` 时默认 2048×1152。截图还原显式指定画布。Codex 在规划时根据用途填写 `design_mode`，专业汇报用 `professional`，创意展示用 `creative`。页级同名字段优先。修改后重新执行 `prompts`。
+
+可编辑页的 `native_shapes` 示例
+
+```json
+[
+  {"type":"round_rect","left":90,"top":220,"width":820,"height":350,"fill":"#EDF3FA","stroke":"#163B6C","stroke_pt":1},
+  {"type":"line","left":120,"top":300,"end_x":870,"end_y":300,"stroke":"#2C80D3","stroke_pt":1.5}
+]
+```
+
+`rect`、`round_rect`、`ellipse` 用画布像素矩形，填充与描边至少提供一种。直线用起止点和描边，线宽默认 1 pt。按数组顺序从底向上绘制，其上依次为抠图、图表和文字。分层交付时形状随素材放在资源页。纯图片版直接采用原稿。
+
+有原生形状时，只将剩余复杂素材放进 `elements_image`，保持整页坐标和透明背景，核对切分结果无重复框线。此类页面不做差分文字识别，直接按原稿写入 `text_boxes`，在 PowerPoint 回看对比度。无剩余素材时省略 `elements_image`，仍需规范化原稿。
+
 文本框的 `left/top/width/height` 使用 `canvas` 像素坐标。`text` 可包含换行。`font_size` 用 pt，颜色是六位十六进制值。可选字段有 `italic`、`align`、`valign`、`font_name`。`required_terms` 填写必须逐字保留的业务口径，校验器还会核对原文中的数字与日期。
 
 导入已有整页原稿图时，设 `source_mode` 为 `external_reference`，按用户给定顺序设置各页 `reference_image`。此模式下 `source_file` 和 `layout_family` 可省略，相邻页面也可以使用同一版式。`resize_mode` 可选拉伸填满（`stretch`）、等比留白（`contain`）或等比裁切（`cover`）。`elements_image` 可使用原图裁出的素材，或由内置生图工具去字。将用原生图表重建的区域应从素材图中去除，避免重复叠加。
@@ -74,7 +90,7 @@
 }
 ```
 
-支持 `bar`（横向条形）、`column`、`line`、`pie`、`doughnut` 和 `area`。原生数据标签默认开启。饼图和环图可用 `show_percentage: true` 显示随数据更新的占比。条形图若原始值本身就是比率，录入小数（如 `0.25`），使用 `number_format: "0%"`。需要独立排版时，显式设置 `show_data_labels: false`，再录入独立文本框并在交付时告知用户。只有原生图表且没有图像素材的页面可省略 `elements_image`，`prepare` 会跳过其素材处理。纯图表页可省略 `text_boxes`。
+支持 `bar`（横向条形）、`column`、`line`、`pie`、`doughnut` 和 `area`。原生数据标签默认开启。饼图和环图可用 `show_percentage: true` 显示随数据更新的占比。条形图若原始值本身就是比率，录入小数（如 `0.25`），使用 `number_format: "0%"`。需要独立排版时，显式设置 `show_data_labels: false`，再录入独立文本框并在交付时告知用户。含原生图表或原生形状且没有图像素材的页面可省略 `elements_image`，`prepare` 会跳过其素材处理。纯图表页可省略 `text_boxes`。
 
 `charts` 是随包 Python 导出器的输入。需要柱线组合、次坐标轴，或交付由 `@oai/artifact-tool` 构建的图表时，使用[复杂图表与可编辑数据](advanced-charts.md)中的独立制作流程。
 

@@ -35,7 +35,9 @@ def check_text_quality(
             continue
         page_no = page["page_no"]
         background = None
-        if mode == "separate_slides" or not page.get("elements_image"):
+        if mode == "overlay" and page.get("native_shapes"):
+            warnings.append({"code": "text_contrast_unchecked", "page_no": page_no, "reason": "native_shapes"})
+        elif mode == "separate_slides" or not page.get("elements_image"):
             background = np.asarray(ImageColor.getrgb(page_background(project, page)))
         elif work_dir is None:
             warnings.append({"code": "text_contrast_unchecked", "page_no": page_no, "reason": "missing_work_dir"})

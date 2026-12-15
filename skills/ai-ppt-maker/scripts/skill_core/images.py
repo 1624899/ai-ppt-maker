@@ -68,7 +68,7 @@ def prepare_images(
     slide_width = float(project.get("slide_width_inch", DEFAULT_SLIDE_WIDTH_INCH))
     pages = selected_pages(project, page_numbers)
     normalize_references(project, project_path, work_dir, [int(page["page_no"]) for page in pages])
-    pages_with_elements = [page for page in pages if page.get("elements_image") or not page.get("charts")]
+    pages_with_elements = [page for page in pages if page.get("elements_image") or not (page.get("charts") or page.get("native_shapes"))]
 
     def prepare_page(page: dict[str, Any]) -> dict[str, Any]:
         page_no = int(page["page_no"])
@@ -86,17 +86,25 @@ def prepare_images(
             resize_mode=str(page.get("elements_resize_mode", "stretch")),
             background=background,
         )
-        placeholders_path = page_dir / "text_placeholders.json"
-        excluded_regions = [
-            (region["left"], region["top"], region["width"], region["height"])
-            for region in (*page.get("charts", []), *page.get("text_exclusion_regions", []))
-        ]
-        placeholders = save_text_placeholders(
-            page_dir / "reference.png", elements_path, placeholders_path,
-            slide_width_inch=slide_width, background_color=background, exclude_regions=excluded_regions,
-        )
-        draft_path = page_dir / "text_boxes.draft.json"
-        _write_text_box_draft(draft_path, placeholders["placeholders"], (font_name or "").strip() or DEFAULT_FONT_NAME)
+        text_info = {}
+        if not page.get("native_shapes"):
+            placeholders_path = page_dir / "text_placeholders.json"
+            excluded_regions = [
+                (region["left"], region["top"], region["width"], region["height"])
+                for region in (*page.get("charts", []), *page.get("text_exclusion_regions", []))
+            ]
+            # 素材中移除了框体，差分会把框体误判为文字。
+            placeholders = save_text_placeholders(
+                page_dir / "reference.png", elements_path, placeholders_path,
+                slide_width_inch=slide_width, background_color=background, exclude_regions=excluded_regions,
+            )
+            draft_path = page_dir / "text_boxes.draft.json"
+            _write_text_box_draft(draft_path, placeholders["placeholders"], (font_name or "").strip() or DEFAULT_FONT_NAME)
+            text_info = {
+                "placeholders": str(placeholders_path.resolve()),
+                "placeholder_count": len(placeholders["placeholders"]),
+                "text_boxes_draft": str(draft_path.resolve()),
+            }
         assets_dir = page_dir / "assets"
         cutout_mode = page.get("cutout_mode", "split")
         transparency = {}
@@ -124,9 +132,7 @@ def prepare_images(
             "elements_image": str(elements_path.resolve()),
             "cutout_mode": cutout_mode,
             **transparency,
-            "placeholders": str(placeholders_path.resolve()),
-            "placeholder_count": len(placeholders["placeholders"]),
-            "text_boxes_draft": str(draft_path.resolve()),
+            **text_info,
             "asset_manifest": str((assets_dir / "assets.json").resolve()),
             "asset_count": int(manifest["count"]),
             "recomposed_image": str(recomposed_path.resolve()),

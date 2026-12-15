@@ -23,10 +23,19 @@ DEFAULT_SLIDE_WIDTH_INCH = 13.333333
 DEFAULT_TEXT_COLOR = "#222222"
 
 
+DEFAULT_CANVAS = {"width": 2048, "height": 1152}
+DESIGN_GUIDANCE = {
+    "professional": "专业汇报：先突出结论，按比较、因果或流程组织分区。统一列宽、基线、内边距与线宽，数字和单位对齐。只为有关系的内容加框，避免装饰干扰阅读。",
+    "creative": "创意展示：围绕一个具体主视觉组织构图，明确主体、视角、材质和光线。利用尺度对比和留白引导视线，为标题预留清晰区域，避免平均分配卡片。",
+}
+
+
 def read_project(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("项目文件顶层必须是 JSON 对象。")
+    if payload.get("source_mode", "text") == "text":
+        payload.setdefault("canvas", DEFAULT_CANVAS.copy())
     return payload
 
 
@@ -119,6 +128,8 @@ def validate_project(
     source_mode = project.get("source_mode", "text")
     if source_mode not in {"text", "external_reference"}:
         errors.append("source_mode 只能是 text 或 external_reference。")
+    if "design_mode" in project and project["design_mode"] not in tuple(DESIGN_GUIDANCE):
+        errors.append("design_mode 必须为 professional 或 creative。")
     from_text = source_mode == "text"
     if from_text and not source.strip():
         errors.append("文本生成需要 source_file 或 --source 指向原始长文。")
@@ -164,6 +175,17 @@ def validate_project(
             page_background(project, page)
         except ValueError as exc:
             errors.append(f"第 {index} 页背景色无效。{exc}")
+
+        if "design_mode" in page and page["design_mode"] not in tuple(DESIGN_GUIDANCE):
+            errors.append(f"第 {index} 页的 design_mode 必须为 professional 或 creative。")
+        shapes = page.get("native_shapes", [])
+        if not isinstance(shapes, list):
+            errors.append(f"第 {index} 页的 native_shapes 必须是数组。")
+        else:
+            for number, shape in enumerate(shapes, 1):
+                error = _shape_error(shape, width, height)
+                if error:
+                    errors.append(f"第 {index} 页第 {number} 个原生形状{error}")
 
         charts = page.get("charts", [])
         if not isinstance(charts, list):
@@ -285,6 +307,32 @@ def _check_region_bounds(region: Any, width: int, height: int) -> str | None:
     return None
 
 
+def _shape_error(shape: Any, width: int, height: int) -> str | None:
+    if not isinstance(shape, dict) or shape.get("type") not in ("rect", "round_rect", "ellipse", "line"):
+        return "类型无效。"
+    if shape["type"] == "line":
+        coords = [shape.get(key) for key in ("left", "top", "end_x", "end_y")]
+        if any(type(v) not in (int, float) or not 0 <= v <= limit
+               for v, limit in zip(coords, (width, height, width, height))):
+            return "端点必须在画布内。"
+        if coords[:2] == coords[2:] or not shape.get("stroke") or shape.get("fill") is not None:
+            return "直线需要不同端点和描边，不能填充。"
+    else:
+        error = _check_region_bounds(shape, width, height)
+        if error:
+            return error
+        if not shape.get("fill") and not shape.get("stroke"):
+            return "缺少填充或描边。"
+    for key in ("fill", "stroke"):
+        color = shape.get(key)
+        if color is not None and (not isinstance(color, str) or not HEX_COLOR_PATTERN.fullmatch(color.strip())):
+            return "颜色必须为六位十六进制值。"
+    pt = shape.get("stroke_pt", 1)
+    if type(pt) not in (int, float) or not 0 < pt < float("inf"):
+        return "线宽必须为有限正数。"
+    return None
+
+
 def _validate_text_boxes(page_no: int, boxes: list[Any], width: int, height: int) -> list[str]:
     errors: list[str] = []
     for index, box in enumerate(boxes, start=1):
@@ -332,10 +380,12 @@ def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
             layout_family_override=str(page.get("layout_family", "")),
             difference_override=str(page.get("difference_from_previous", "")),
         )
+        mode = page.get("design_mode", project.get("design_mode"))
         reference_prompt = "\n".join(
             [
                 f"生成 {width}x{height} 的完整 PPT 页面原稿图。",
                 style_prompt,
+                *([DESIGN_GUIDANCE[mode]] if mode else []),
                 f"页面主题：{page['title']}",
                 f"画面内容：{page.get('visual_brief', '')}",
                 "以下文字必须准确呈现，不增删数字、日期和业务用语：",
@@ -343,9 +393,15 @@ def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
                 "让页面的文字和元素形成完整构图，保持与同一套演示文稿的视觉语言一致。",
             ]
         )
+        shapes = page.get("native_shapes", [])
         elements_prompt = "\n".join(
             [
-                "以本页原稿图为编辑目标，只移除全部文字字形，保留图形、图标、照片、容器、颜色、位置、比例和留白。",
+                (
+                    "去掉全部文字和以下原生形状，坐标以目标画布像素计。保留与之重叠的照片、插画及复杂图形，移除处透明。"
+                    + json.dumps(shapes, ensure_ascii=False)
+                    if shapes else
+                    "以本页原稿图为编辑目标，只移除全部文字字形，保留图形、图标、照片、容器、颜色、位置、比例和留白。"
+                ),
                 "不要新增或挪动元素，不要改变画幅；尽量输出透明背景，若不能透明则使用可分离的纯净底色。",
                 f"目标画幅：{width}x{height}。",
             ]
@@ -354,6 +410,7 @@ def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
             {
                 "page_no": int(page["page_no"]),
                 "style_reference_images": project.get("style_reference_images", []),
+                "design_mode": mode,
                 "reference_prompt": reference_prompt,
                 "elements_prompt": elements_prompt,
             }
