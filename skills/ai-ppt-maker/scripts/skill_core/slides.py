@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
@@ -114,6 +115,20 @@ def build_presentation(
     canvas_height = int(project["canvas"]["height"])
     slide_width = float(project.get("slide_width_inch", DEFAULT_SLIDE_WIDTH_INCH))
     slide_height = slide_width * canvas_height / canvas_width
+
+    # 纯原生页不经过素材切分，也必须有可核对的整页原稿。
+    for page in pages:
+        page_no = int(page["page_no"])
+        reference = work_dir / f"page_{page_no:02d}" / "reference.png"
+        if not str(page.get("reference_image") or "").strip() or not reference.is_file():
+            raise ValueError(f"第 {page_no} 页缺少原稿，请先取得整页原稿图，填写 reference_image 并运行 normalize。")
+        try:
+            with Image.open(reference) as image:
+                if image.size != (canvas_width, canvas_height):
+                    raise ValueError(f"第 {page_no} 页原稿尺寸与画布不符，请重新运行 normalize。")
+                image.load()
+        except OSError as exc:
+            raise ValueError(f"第 {page_no} 页原稿无法读取，请检查原图并重新运行 normalize。") from exc
 
     if mode == "image_only":
         reference_pages = [
