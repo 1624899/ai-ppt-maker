@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -30,14 +31,27 @@ def _new_slide(presentation: Presentation, background_color: str):
     return slide
 
 
-def _add_assets(slide, manifest_path: Path, slide_width: float, slide_height: float) -> int:
+def _add_assets(slide, manifest_path: Path, slide_width: float, slide_height: float, shapes: list[dict[str, Any]]) -> int:
     if not manifest_path.is_file():
         raise FileNotFoundError(f"元素清单不存在：{manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    files = [asset["file"] for asset in manifest.get("assets", [])]
     for asset in manifest.get("assets", []):
         if not (manifest_path.parent / str(asset.get("file", ""))).is_file():
             raise FileNotFoundError(f"元素文件不存在：{asset.get('file')}")
-    return add_assets_to_slide(slide, manifest_path, slide_width, slide_height)
+    replacements = {}
+    for spec in shapes:
+        selected = spec["asset_files"]
+        for filename in selected:
+            if filename not in files:
+                raise ValueError(f"原生形状引用了不存在的切分素材：{filename}")
+            if filename in replacements:
+                raise ValueError(f"切分素材被重复替换：{filename}")
+            replacements[filename] = None
+        # 框体可能由多个切分素材组成，按其最早的图层位置绘制一次。
+        first = min(selected, key=files.index)
+        replacements[first] = partial(_add_native_shape, slide, spec, slide_width / manifest["image_width"])
+    return add_assets_to_slide(slide, manifest_path, slide_width, slide_height, replacements=replacements)
 
 
 SHAPE_TYPES = {"rect": MSO_SHAPE.RECTANGLE, "round_rect": MSO_SHAPE.ROUNDED_RECTANGLE, "ellipse": MSO_SHAPE.OVAL}
@@ -116,7 +130,7 @@ def build_presentation(
     slide_width = float(project.get("slide_width_inch", DEFAULT_SLIDE_WIDTH_INCH))
     slide_height = slide_width * canvas_height / canvas_width
 
-    # 纯原生页不经过素材切分，也必须有可核对的整页原稿。
+    # 所有页面均须有可核对的整页原稿。
     for page in pages:
         page_no = int(page["page_no"])
         reference = work_dir / f"page_{page_no:02d}" / "reference.png"
@@ -158,10 +172,9 @@ def build_presentation(
         asset_slide = _new_slide(presentation, background)
         charts = page.get("charts", [])
         shapes = page.get("native_shapes", [])
-        for spec in shapes:
-            _add_native_shape(asset_slide, spec, slide_width / canvas_width)
-        if page.get("elements_image") or not (charts or shapes):
-            _add_assets(asset_slide, manifest_path, slide_width, slide_height)
+        if not page.get("elements_image"):
+            raise ValueError(f"第 {page_no} 页缺少完整元素图，请生成元素图并运行 prepare。")
+        _add_assets(asset_slide, manifest_path, slide_width, slide_height, shapes)
         if mode == "separate_slides":
             text_slide = _new_slide(presentation, background)
         else:

@@ -56,22 +56,22 @@
 
 新建文本项目省略 `canvas` 时默认 2048×1152。截图还原显式指定画布。Codex 在规划时根据用途填写 `design_mode`，专业汇报用 `professional`，创意展示用 `creative`。页级同名字段优先。修改后重新执行 `prompts`。
 
-可编辑页的 `native_shapes` 示例
+完整元素图经 `prepare` 切分并检查回拼后，可选择将独立素材原位替换为原生形状。可编辑页的 `native_shapes` 示例
 
 ```json
 [
-  {"type":"round_rect","left":90,"top":220,"width":820,"height":350,"fill":"#EDF3FA","stroke":"#163B6C","stroke_pt":1},
-  {"type":"line","left":120,"top":300,"end_x":870,"end_y":300,"stroke":"#2C80D3","stroke_pt":1.5}
+  {"asset_files":["asset_001.png"],"type":"round_rect","left":90,"top":220,"width":820,"height":350,"fill":"#EDF3FA","stroke":"#163B6C","stroke_pt":1},
+  {"asset_files":["asset_002.png"],"type":"line","left":120,"top":300,"end_x":870,"end_y":300,"stroke":"#2C80D3","stroke_pt":1.5}
 ]
 ```
 
-`rect`、`round_rect`、`ellipse` 用画布像素矩形，填充与描边至少提供一种。直线用起止点和描边，线宽默认 1 pt。按数组顺序从底向上绘制，其上依次为抠图、图表和文字。分层交付时形状随素材放在资源页。纯图片版直接采用原稿。
+`rect`、`round_rect`、`ellipse` 用画布像素矩形，填充与描边至少提供一种。直线用起止点和描边，线宽默认 1 pt。`asset_files` 为本页完整切分清单 `assets/assets.json` 中待替换的一个或多个文件名。每个素材只能被替换一次，绑定的文件必须实际存在。按清单图层顺序组装，在被替换素材的最早图层位置绘制原生形状一次，其余素材保持原位。分层交付时形状随素材放在资源页。纯图片版直接采用原稿。
 
-有原生形状时，只将剩余复杂素材放进 `elements_image`，保持整页坐标和透明背景，核对切分结果无重复框线。此类页面不做差分文字识别，直接按原稿写入 `text_boxes`，在 PowerPoint 回看对比度。无剩余素材时省略 `elements_image`，仍需规范化原稿。
+可编辑页始终先用生图工具生成完整 `elements_image`，保留所有待选原生形状，使用 `split` 完整切分、回拼和差分文字识别。仅在切分之后填写 `native_shapes`。无需为替换重新生成元素图；若重新切分，须重新核对素材文件名与替换关系。导出后回看替换效果和文字对比度。
 
 文本框的 `left/top/width/height` 使用 `canvas` 像素坐标。`text` 可包含换行。`font_size` 用 pt，颜色是六位十六进制值。可选字段有 `italic`、`align`、`valign`、`font_name`。`required_terms` 填写必须逐字保留的业务口径，校验器还会核对原文中的数字与日期。
 
-导入已有整页原稿图时，设 `source_mode` 为 `external_reference`，按用户给定顺序设置各页 `reference_image`。此模式下 `source_file` 和 `layout_family` 可省略，相邻页面也可以使用同一版式。`resize_mode` 可选拉伸填满（`stretch`）、等比留白（`contain`）或等比裁切（`cover`）。`elements_image` 可使用原图裁出的素材，或由内置生图工具去字。将用原生图表重建的区域应从素材图中去除，避免重复叠加。
+导入已有整页原稿图时，设 `source_mode` 为 `external_reference`，按用户给定顺序设置各页 `reference_image`。此模式下 `source_file` 和 `layout_family` 可省略，相邻页面也可以使用同一版式。`resize_mode` 可选拉伸填满（`stretch`）、等比留白（`contain`）或等比裁切（`cover`）。可编辑版的 `elements_image` 由生图工具基于规范化原稿去字生成，保留拟在切分后替换的原生形状。将用原生图表重建的区域应从素材图中去除，避免重复叠加。
 
 每页的 `cutout_mode` 默认是 `split`，对元素图执行透明化和切分。只有用户明确要求不切分时，才可设为 `background_only`，将规范化后的 `elements_image` 作为一张铺满资源页的图片。文字和图表仍按所选交付模式导出。更改 `cutout_mode` 或素材后，对该页重新运行 `prepare`。
 
@@ -90,7 +90,7 @@
 }
 ```
 
-支持 `bar`（横向条形）、`column`、`line`、`pie`、`doughnut` 和 `area`。原生数据标签默认开启。饼图和环图可用 `show_percentage: true` 显示随数据更新的占比。条形图若原始值本身就是比率，录入小数（如 `0.25`），使用 `number_format: "0%"`。需要独立排版时，显式设置 `show_data_labels: false`，再录入独立文本框并在交付时告知用户。含原生图表或原生形状且没有图像素材的页面可省略 `elements_image`，`prepare` 会跳过其素材处理。纯图表页可省略 `text_boxes`。
+支持 `bar`（横向条形）、`column`、`line`、`pie`、`doughnut` 和 `area`。原生数据标签默认开启。饼图和环图可用 `show_percentage: true` 显示随数据更新的占比。条形图若原始值本身就是比率，录入小数（如 `0.25`），使用 `number_format: "0%"`。需要独立排版时，显式设置 `show_data_labels: false`，再录入独立文本框并在交付时告知用户。即使最终仅含原生图表或原生形状，也须生成元素图并运行 `prepare`。纯图表页可省略 `text_boxes`。
 
 `charts` 是随包 Python 导出器的输入。需要柱线组合、次坐标轴，或交付由 `@oai/artifact-tool` 构建的图表时，使用[复杂图表与可编辑数据](advanced-charts.md)中的独立制作流程。
 

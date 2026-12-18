@@ -182,10 +182,18 @@ def validate_project(
         if not isinstance(shapes, list):
             errors.append(f"第 {index} 页的 native_shapes 必须是数组。")
         else:
+            if shapes and (not page.get("elements_image") or page.get("cutout_mode", "split") != "split"):
+                errors.append(f"第 {index} 页的 native_shapes 必须基于完整元素图及 split 切分结果。")
+            replaced_files = set()
             for number, shape in enumerate(shapes, 1):
                 error = _shape_error(shape, width, height)
                 if error:
                     errors.append(f"第 {index} 页第 {number} 个原生形状{error}")
+                    continue
+                for filename in shape["asset_files"]:
+                    if filename in replaced_files:
+                        errors.append(f"第 {index} 页的切分素材 {filename} 被重复替换。")
+                    replaced_files.add(filename)
 
         charts = page.get("charts", [])
         if not isinstance(charts, list):
@@ -310,6 +318,11 @@ def _check_region_bounds(region: Any, width: int, height: int) -> str | None:
 def _shape_error(shape: Any, width: int, height: int) -> str | None:
     if not isinstance(shape, dict) or shape.get("type") not in ("rect", "round_rect", "ellipse", "line"):
         return "类型无效。"
+    asset_files = shape.get("asset_files")
+    if not isinstance(asset_files, list) or not asset_files or any(
+        not isinstance(filename, str) or not filename.strip() for filename in asset_files
+    ):
+        return "必须指定待替换的切分素材文件名 asset_files。"
     if shape["type"] == "line":
         coords = [shape.get(key) for key in ("left", "top", "end_x", "end_y")]
         if any(type(v) not in (int, float) or not 0 <= v <= limit
@@ -393,15 +406,9 @@ def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
                 "让页面的文字和元素形成完整构图，保持与同一套演示文稿的视觉语言一致。",
             ]
         )
-        shapes = page.get("native_shapes", [])
         elements_prompt = "\n".join(
             [
-                (
-                    "去掉全部文字和以下原生形状，坐标以目标画布像素计。保留与之重叠的照片、插画及复杂图形，移除处透明。"
-                    + json.dumps(shapes, ensure_ascii=False)
-                    if shapes else
-                    "以本页原稿图为编辑目标，只移除全部文字字形，保留图形、图标、照片、容器、颜色、位置、比例和留白。"
-                ),
+                "以本页原稿图为编辑目标，只移除全部文字字形，保留图形、图标、照片、容器、颜色、位置、比例和留白。",
                 "不要新增或挪动元素，不要改变画幅；尽量输出透明背景，若不能透明则使用可分离的纯净底色。",
                 f"目标画幅：{width}x{height}。",
             ]

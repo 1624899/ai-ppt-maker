@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Callable
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -42,7 +43,10 @@ def resolve_page_numbers(project_path: Path, assets_root: Path, requested_pages:
     return page_numbers
 
 
-def add_assets_to_slide(slide, manifest_path: Path, slide_width_inch: float, slide_height_inch: float) -> int:
+def add_assets_to_slide(
+    slide, manifest_path: Path, slide_width_inch: float, slide_height_inch: float,
+    *, replacements: dict[str, Callable[[], None] | None] | None = None,
+) -> int:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assets_dir = manifest_path.parent
     image_width = max(1, int(manifest.get("image_width", 1)))
@@ -50,7 +54,13 @@ def add_assets_to_slide(slide, manifest_path: Path, slide_width_inch: float, sli
 
     count = 0
     for asset in manifest.get("assets", []):
-        asset_path = assets_dir / str(asset.get("file", "")).strip()
+        filename = str(asset.get("file", "")).strip()
+        if replacements and filename in replacements:
+            replace = replacements[filename]
+            if replace is not None:
+                replace()
+            continue
+        asset_path = assets_dir / filename
         if not asset_path.exists():
             continue
         width = int(asset.get("width", 0) or 0)
