@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from skill_core import DELIVERY_MODES, EDITABLE_DELIVERY_MODES
 
 
@@ -60,11 +62,11 @@ def build_parser() -> argparse.ArgumentParser:
     validate = commands.add_parser("validate", help="校验规划、事实与文字层。")
     _add_project(validate)
     validate.add_argument("--require-text-boxes", action="store_true")
-    validate.add_argument("--work-dir", type=Path, help="读取 prepare 的回拼图以检查文字对比度。")
+    validate.add_argument("--work-dir", type=Path, help="检查工作区中的局部素材和实际字宽。")
     validate.add_argument("--mode", choices=EDITABLE_DELIVERY_MODES, default="overlay", help="按对应交付模式检查底色。")
     _add_pages(validate)
 
-    prompts = commands.add_parser("prompts", help="输出压缩后的两阶段生图提示。")
+    prompts = commands.add_parser("prompts", help="输出整页设计和可选局部素材提示。")
     _add_project(prompts)
     prompts.add_argument("--output", type=Path)
 
@@ -73,12 +75,10 @@ def build_parser() -> argparse.ArgumentParser:
     normalize.add_argument("--work-dir", required=True, type=Path)
     _add_pages(normalize)
 
-    prepare = commands.add_parser("prepare", help="生成文字框草案、准备元素并检查回拼差异。")
+    prepare = commands.add_parser("prepare", help="逐页试装原生对象并生成静态检查图，不交付临时文稿。")
     _add_project(prepare)
     prepare.add_argument("--work-dir", required=True, type=Path)
-    prepare.add_argument("--workers", type=int, default=1)
-    prepare.add_argument("--min-asset-area", type=int, default=8)
-    prepare.add_argument("--font-name", help="为文字框草案指定本机字体族。")
+    prepare.add_argument("--mode", choices=EDITABLE_DELIVERY_MODES, default="overlay")
     _add_pages(prepare)
 
     preview = commands.add_parser("preview", help="用本机 PowerPoint 渲染已导出的 PPTX。")
@@ -141,10 +141,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.require_text_boxes and not errors:
             from skill_core.text_quality import check_text_quality
 
-            warnings = check_text_quality(project, work_dir=args.work_dir, mode=args.mode, page_numbers=args.pages)
+            warnings = check_text_quality(project, project_dir=args.project.parent, work_dir=args.work_dir, mode=args.mode, page_numbers=args.pages)
         _write_result({"ok": not errors, "errors": errors, "warnings": warnings})
         return 0 if not errors else 1
-    require_boxes = args.command == "export" and args.mode != "image_only"
+    require_boxes = args.command in ("export", "prepare") and args.mode != "image_only"
     errors = validate_project(project, source=source, require_text_boxes=require_boxes, text_page_numbers=getattr(args, "pages", None))
     if errors:
         raise ValueError("项目校验失败：\n- " + "\n- ".join(errors))
@@ -155,26 +155,12 @@ def main(argv: list[str] | None = None) -> int:
         from skill_core.images import normalize_references
 
         _write_result({"pages": normalize_references(project, args.project, args.work_dir, args.pages)})
-    elif args.command == "prepare":
-        from skill_core.images import prepare_images
-
-        _write_result(
-            {
-                "pages": prepare_images(
-                    project,
-                    args.project,
-                    args.work_dir,
-                    page_numbers=args.pages,
-                    workers=args.workers,
-                    min_asset_area=args.min_asset_area,
-                    font_name=args.font_name,
-                )
-            }
-        )
-    elif args.command == "export":
+    elif args.command in ("prepare", "export"):
         from skill_core.slides import build_presentation
 
-        _write_result(build_presentation(project, args.work_dir, args.output, mode=args.mode, page_numbers=args.pages))
+        output = args.output if args.command == "export" else None
+        _write_result(build_presentation(project, args.work_dir, output, project_path=args.project,
+                                         mode=args.mode, page_numbers=args.pages))
     return 0
 
 
