@@ -169,8 +169,8 @@ def validate_project(
             errors.append(f"第 {index - 1} 页与第 {index} 页的版式家族相同。")
         families.append(family)
 
-        if page.get("cutout_mode", "split") not in ("split", "background_only"):
-            errors.append(f"第 {index} 页的 cutout_mode 只能是 split 或 background_only。")
+        if {"elements_image", "elements_resize_mode", "cutout_mode", "text_exclusion_regions"} & page.keys():
+            errors.append(f"第 {index} 页包含已停用的整页切片配置，请按原稿重建 scene。")
         try:
             page_background(project, page)
         except ValueError as exc:
@@ -178,23 +178,6 @@ def validate_project(
 
         if "design_mode" in page and page["design_mode"] not in tuple(DESIGN_GUIDANCE):
             errors.append(f"第 {index} 页的 design_mode 必须为 professional 或 creative。")
-        shapes = page.get("native_shapes", [])
-        if not isinstance(shapes, list):
-            errors.append(f"第 {index} 页的 native_shapes 必须是数组。")
-        else:
-            if shapes and (not page.get("elements_image") or page.get("cutout_mode", "split") != "split"):
-                errors.append(f"第 {index} 页的 native_shapes 必须基于完整元素图及 split 切分结果。")
-            replaced_files = set()
-            for number, shape in enumerate(shapes, 1):
-                error = _shape_error(shape, width, height)
-                if error:
-                    errors.append(f"第 {index} 页第 {number} 个原生形状{error}")
-                    continue
-                for filename in shape["asset_files"]:
-                    if filename in replaced_files:
-                        errors.append(f"第 {index} 页的切分素材 {filename} 被重复替换。")
-                    replaced_files.add(filename)
-
         charts = page.get("charts", [])
         if not isinstance(charts, list):
             errors.append(f"第 {index} 页的 charts 必须是数组。")
@@ -202,15 +185,6 @@ def validate_project(
             errors.append(f"第 {index} 页的 charts 用于 external_reference 截图还原。")
         else:
             errors.extend(_validate_charts(index, charts, width, height))
-
-        exclusions = page.get("text_exclusion_regions", [])
-        if not isinstance(exclusions, list):
-            errors.append(f"第 {index} 页的 text_exclusion_regions 必须是数组。")
-        else:
-            for number, region in enumerate(exclusions, start=1):
-                error = _check_region_bounds(region, width, height)
-                if error:
-                    errors.append(f"第 {index} 页第 {number} 个文字检测排除区域{error}")
 
         raw_ids = page.get("source_anchor_ids", [])
         if not isinstance(raw_ids, list):
@@ -242,6 +216,12 @@ def validate_project(
                 errors.append(f"第 {index} 页缺少可编辑 text_boxes。")
             else:
                 errors.extend(_validate_text_boxes(index, boxes, width, height))
+                if not errors:
+                    from skill_core.scene import check_scene
+                    try:
+                        check_scene(page, width, height)
+                    except (KeyError, TypeError, ValueError) as exc:
+                        errors.append(f"第 {index} 页清单有误：{exc}")
                 if check_page_anchor_facts and page_source:
                     missing_rendered_numbers = _numeric_facts(page_source) - _numeric_facts(page_text(page, rendered=True))
                     if missing_rendered_numbers:
@@ -315,37 +295,6 @@ def _check_region_bounds(region: Any, width: int, height: int) -> str | None:
     return None
 
 
-def _shape_error(shape: Any, width: int, height: int) -> str | None:
-    if not isinstance(shape, dict) or shape.get("type") not in ("rect", "round_rect", "ellipse", "line"):
-        return "类型无效。"
-    asset_files = shape.get("asset_files")
-    if not isinstance(asset_files, list) or not asset_files or any(
-        not isinstance(filename, str) or not filename.strip() for filename in asset_files
-    ):
-        return "必须指定待替换的切分素材文件名 asset_files。"
-    if shape["type"] == "line":
-        coords = [shape.get(key) for key in ("left", "top", "end_x", "end_y")]
-        if any(type(v) not in (int, float) or not 0 <= v <= limit
-               for v, limit in zip(coords, (width, height, width, height))):
-            return "端点必须在画布内。"
-        if coords[:2] == coords[2:] or not shape.get("stroke") or shape.get("fill") is not None:
-            return "直线需要不同端点和描边，不能填充。"
-    else:
-        error = _check_region_bounds(shape, width, height)
-        if error:
-            return error
-        if not shape.get("fill") and not shape.get("stroke"):
-            return "缺少填充或描边。"
-    for key in ("fill", "stroke"):
-        color = shape.get(key)
-        if color is not None and (not isinstance(color, str) or not HEX_COLOR_PATTERN.fullmatch(color.strip())):
-            return "颜色必须为六位十六进制值。"
-    pt = shape.get("stroke_pt", 1)
-    if type(pt) not in (int, float) or not 0 < pt < float("inf"):
-        return "线宽必须为有限正数。"
-    return None
-
-
 def _validate_text_boxes(page_no: int, boxes: list[Any], width: int, height: int) -> list[str]:
     errors: list[str] = []
     for index, box in enumerate(boxes, start=1):
@@ -371,8 +320,17 @@ def _validate_text_boxes(page_no: int, boxes: list[Any], width: int, height: int
             errors.append(f"{prefix}超出了画布。")
         try:
             normalize_hex_color(box.get("color") or DEFAULT_TEXT_COLOR)
+            highlights = box.get("emphasis", {})
+            if not isinstance(highlights, dict):
+                raise ValueError("emphasis 必须是关键词到色值的映射。")
+            for word, color in highlights.items():
+                if not word or "\n" in word or word not in box["text"]:
+                    raise ValueError(f"正文中找不到完整的强调词 {word}")
+                normalize_hex_color(color)
+            if box.get("align", "LEFT") not in ("LEFT", "CENTER", "RIGHT") or box.get("valign", "TOP") not in ("TOP", "MIDDLE", "BOTTOM"):
+                raise ValueError("文字对齐方式无效。")
         except ValueError as exc:
-            errors.append(f"{prefix}文字颜色无效。{exc}")
+            errors.append(f"{prefix}文字样式无效。{exc}")
     return errors
 
 
@@ -406,12 +364,10 @@ def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
                 "让页面的文字和元素形成完整构图，保持与同一套演示文稿的视觉语言一致。",
             ]
         )
-        elements_prompt = "\n".join(
-            [
-                "以本页原稿图为编辑目标，只移除全部文字字形，保留图形、图标、照片、容器、颜色、位置、比例和留白。",
-                "不要新增或挪动元素，不要改变画幅；尽量输出透明背景，若不能透明则使用可分离的纯净底色。",
-                f"目标画幅：{width}x{height}。",
-            ]
+        local_prompt = (
+            "仅在素材被遮挡且无法直接裁取时，参考本页指定区域，"
+            "还原该局部的无字底图。保持构图、边界、比例、光线与配色，"
+            "不含将另行制作的文字、前景框体、曲线、图标和数据图表。"
         )
         prompts.append(
             {
@@ -419,7 +375,7 @@ def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
                 "style_reference_images": project.get("style_reference_images", []),
                 "design_mode": mode,
                 "reference_prompt": reference_prompt,
-                "elements_prompt": elements_prompt,
+                "local_asset_prompt": local_prompt,
             }
         )
     return prompts
