@@ -19,7 +19,7 @@ python scripts/deck_cli.py icons --name users --color "#2563EB" --size 256 --out
 
 ## 用于 PPT
 
-长文新做 PPT 时，按内容需要规划图标，整页原稿作为替换位置和样式的依据。对生图原稿和用户截图，均默认把通用图标替换为语义一致的 Lucide SVG。按原稿位置、大小与线条颜色独立导出 SVG。底座与阴影另用原生形状制作。
+长文新做 PPT 时，按内容需要规划图标，整页原稿作为替换位置和样式的依据。对生图原稿和用户截图，默认用语义一致的 Lucide SVG 替换通用图标。用户要求或参考图采用立体图标时，保留相应的立体效果，不强制替换为线性图标。用户明确要求优先。按原稿位置、大小与线条颜色独立导出 SVG。底座与阴影另用原生形状制作。
 
 - **可编辑版**。在工作区为每种图标与颜色导出一次 SVG。在可解析 sharp 的 Node 环境执行 `node scripts/render_icons.cjs <图标目录>`，生成同名透明 PNG。Codex 桌面运行时可将 NODE_PATH 指向随附的 node/node_modules。用 `Layout.picture(..., svg=True)` 指定不带扩展名的路径，组装器将 SVG 与 PNG 嵌入同一图片对象，跨页复用矢量部件。不可再追加一次图标。若缺少其中一种文件应先补齐。
 

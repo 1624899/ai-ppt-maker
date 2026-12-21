@@ -28,7 +28,11 @@ def build_compact_shape_clarity_line(style_guide: dict[str, Any] | None = None) 
 
     dashed_allowed = _style_prefers_dashed_connectors(style_guide or {})
     connector = "连接线按参考风格处理，箭头关系清楚" if dashed_allowed else "不要主动增加虚线装饰，必要连接线和箭头关系清楚"
-    return f"元素边界清楚、相邻模块留出可识别间隔，{connector}。"
+    return (
+        f"元素边界清楚、相邻模块留出可识别间隔，{connector}。"
+        "图标风格优先遵循用户明确要求。用户未指定时沿用参考图的图标风格，包括立体效果。"
+        "两者均未指定时使用二维图标，避免伪 3D 效果。"
+    )
 
 
 def _build_connector_constraint(dashed_allowed: bool) -> str:

@@ -45,6 +45,8 @@ class PlanningTests(unittest.TestCase):
         for item in ["核心表达：以过程管理保障交付", "信息分区：阶段主线；风险侧栏；问题闭环",
                      "必须采用 双轴对比", "允许容纳更多信息模块", self.project["style_notes"]]:
             self.assertIn(item, prompt)
+        self.assertIn("两者均未指定时使用二维图标", prompt)
+        self.assertIn("图标风格优先遵循用户明确要求", prompt)
         self.assertNotIn("规划草稿", prompt)
 
     def test_reference_analysis_and_slot_brief(self):
@@ -58,5 +60,6 @@ class PlanningTests(unittest.TestCase):
         self.project.update(style_guide=request["style_guide"], pages=[self.page])
         page = self.run_cli("prompts")["prompts"][0]
         self.assertEqual(page["style_reference_images"], self.project["style_reference_images"])
+        self.assertIn("用户未指定时沿用参考图的图标风格，包括立体效果", page["reference_prompt"])
         for item in ["页面任务：", "1. 阶段主线", "严格贴近 双轴对比", "视觉锚点：深蓝线性图标"]:
             self.assertIn(item, page["reference_prompt"])
