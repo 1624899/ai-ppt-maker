@@ -8,11 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from ppt_system.export.editable_charts import normalize_chart_data
-from ppt_system.generation.design_grammar import (
-    ALLOWED_LAYOUT_FAMILIES,
-    compress_style_for_prompt,
-    normalize_design_grammar,
-)
+from ppt_system.generation.design_grammar import ALLOWED_LAYOUT_FAMILIES
 from ppt_system.generation.source_content_anchors import build_source_content_anchors
 
 
@@ -24,10 +20,7 @@ DEFAULT_TEXT_COLOR = "#222222"
 
 
 DEFAULT_CANVAS = {"width": 2048, "height": 1152}
-DESIGN_GUIDANCE = {
-    "professional": "专业汇报：先突出结论，按比较、因果或流程组织分区。统一列宽、基线、内边距与线宽，数字和单位对齐。只为有关系的内容加框，避免装饰干扰阅读。",
-    "creative": "创意展示：围绕一个具体主视觉组织构图，明确主体、视角、材质和光线。利用尺度对比和留白引导视线，为标题预留清晰区域，避免平均分配卡片。",
-}
+DESIGN_MODES = ("professional", "creative")
 
 
 def read_project(path: Path) -> dict[str, Any]:
@@ -128,7 +121,7 @@ def validate_project(
     source_mode = project.get("source_mode", "text")
     if source_mode not in {"text", "external_reference"}:
         errors.append("source_mode 只能是 text 或 external_reference。")
-    if "design_mode" in project and project["design_mode"] not in tuple(DESIGN_GUIDANCE):
+    if "design_mode" in project and project["design_mode"] not in DESIGN_MODES:
         errors.append("design_mode 必须为 professional 或 creative。")
     from_text = source_mode == "text"
     if from_text and not source.strip():
@@ -146,7 +139,6 @@ def validate_project(
     if unknown_text_pages:
         errors.append("不存在的页码：" + "、".join(map(str, sorted(unknown_text_pages))))
 
-    families: list[str] = []
     assigned_anchors: set[str] = set()
     anchors = collect_anchors(source, len(pages))
     anchor_ids = {str(item["id"]) for item in anchors}
@@ -165,10 +157,6 @@ def validate_project(
         family = str(page.get("layout_family", "")).strip()
         if (from_text or family) and family not in ALLOWED_LAYOUT_FAMILIES:
             errors.append(f"第 {index} 页的 layout_family 未知：{family}")
-        if from_text and families and family == families[-1]:
-            errors.append(f"第 {index - 1} 页与第 {index} 页的版式家族相同。")
-        families.append(family)
-
         if {"elements_image", "elements_resize_mode", "cutout_mode", "text_exclusion_regions"} & page.keys():
             errors.append(f"第 {index} 页包含已停用的整页切片配置，请按原稿重建 scene。")
         try:
@@ -176,7 +164,7 @@ def validate_project(
         except ValueError as exc:
             errors.append(f"第 {index} 页背景色无效。{exc}")
 
-        if "design_mode" in page and page["design_mode"] not in tuple(DESIGN_GUIDANCE):
+        if "design_mode" in page and page["design_mode"] not in DESIGN_MODES:
             errors.append(f"第 {index} 页的 design_mode 必须为 professional 或 creative。")
         charts = page.get("charts", [])
         if not isinstance(charts, list):
@@ -230,10 +218,6 @@ def validate_project(
                             + "、".join(sorted(missing_rendered_numbers))
                         )
 
-    if from_text:
-        distinct_required = min(3, len(pages))
-        if len(set(families)) < distinct_required:
-            errors.append(f"当前页数需要至少 {distinct_required} 种版式家族。")
     missing_anchors = anchor_ids - assigned_anchors
     if missing_anchors:
         errors.append("未分配的事实锚点：" + "、".join(sorted(missing_anchors)))
@@ -334,36 +318,19 @@ def _validate_text_boxes(page_no: int, boxes: list[Any], width: int, height: int
     return errors
 
 
-def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
-    canvas = project["canvas"]
-    width, height = int(canvas["width"]), int(canvas["height"])
-    raw_style = project["style_guide"]
-    style = normalize_design_grammar(raw_style)
-    compression = str(raw_style.get("prompt_compression", "compressed"))
-    max_chars = int(raw_style.get("prompt_max_chars", 1800))
-    prompts: list[dict[str, Any]] = []
-    for page in project["pages"]:
-        exact_text = page_text(page, rendered=False)
-        style_prompt = compress_style_for_prompt(
-            style,
-            mode=compression,
-            max_chars=max_chars,
-            layout_family_override=str(page.get("layout_family", "")),
-            difference_override=str(page.get("difference_from_previous", "")),
-        )
-        mode = page.get("design_mode", project.get("design_mode"))
-        reference_prompt = "\n".join(
-            [
-                f"生成 {width}x{height} 的完整 PPT 页面原稿图。",
-                style_prompt,
-                *([DESIGN_GUIDANCE[mode]] if mode else []),
-                f"页面主题：{page['title']}",
-                f"画面内容：{page.get('visual_brief', '')}",
-                "以下文字必须准确呈现，不增删数字、日期和业务用语：",
-                exact_text,
-                "让页面的文字和元素形成完整构图，保持与同一套演示文稿的视觉语言一致。",
-            ]
-        )
+def build_prompts(project: dict[str, Any], source: str) -> dict[str, Any]:
+    if project.get("source_mode") == "external_reference":
+        # 截图本身就是原稿，仅在素材被遮挡时需要局部提示。
+        pages = project["pages"]
+        feedback = {}
+    else:
+        from skill_core.planning import compile_plan
+
+        plan, feedback = compile_plan(project, source)
+        pages = plan["pages"]
+    prompts = []
+    for page, original in zip(pages, project["pages"]):
+        mode = original.get("design_mode", project.get("design_mode"))
         local_prompt = (
             "仅在素材被遮挡且无法直接裁取时，参考本页指定区域，"
             "还原该局部的无字底图。保持构图、边界、比例、光线与配色，"
@@ -374,11 +341,13 @@ def build_prompts(project: dict[str, Any]) -> list[dict[str, Any]]:
                 "page_no": int(page["page_no"]),
                 "style_reference_images": project.get("style_reference_images", []),
                 "design_mode": mode,
-                "reference_prompt": reference_prompt,
+                "layout_family": page.get("layout_family", ""),
+                "layout_candidates": page.get("layout_candidates", []),
+                "reference_prompt": page.get("image_prompt", ""),
                 "local_asset_prompt": local_prompt,
             }
         )
-    return prompts
+    return {"prompts": prompts, **feedback}
 
 
 def resolve_project_path(project_path: Path, raw_path: str) -> Path:

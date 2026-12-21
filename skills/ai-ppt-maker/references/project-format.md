@@ -2,6 +2,25 @@
 
 在最终交付目录外创建工作目录，所有路径均可自行指定。`project.json`、`brief.txt` 与图像可放在同一工作区；相对图片路径以 `project.json` 所在目录为基准。所有文本文件使用 UTF-8。
 
+## 规划输入
+
+先建项目，暂不填页面。按需设置 `generation_options` 中的 `include_cover_page`、`theme_color`、`page_richness_default`、按页码覆盖的 `page_richness_map` 和参考图约束 `reference_style_adherence`（loose、balanced、strict）。单页自动关闭封面。
+
+```json
+{
+  "source_file": "brief.txt",
+  "page_count": 1,
+  "style_notes": "蓝色主调，白色背景，避免机械重复的卡片。",
+  "style_reference_images": [],
+  "generation_options": {"page_richness_default": "high"}
+}
+```
+
+1. 有风格参考时运行 `style-analysis`，按返回的 system 和 prompt 分析 images 中最多三张图，将结果存入项目的 `style_guide`。无图跳过。
+2. 运行 `planning`，读取完整提示和版式目录。按其 JSON 要求生成规划，将结果与返回的 `style_guide` 合并进项目，保留原始输入。按需填写 `visual_suggestion`。规划中的 `image_prompt` 仅为草稿。必须逐字保留的术语写入正文和 `required_terms`。超过八条时系统只展开前七条及其余标题，重要数字和事实应提前归并到可见要点内。
+3. 运行 `validate` 和 `prompts`。无图走 compact，有图走 slot_brief，分别使用前四、前五个语义分区。核对每页最终版式和候选依据。若评估未通过，按 `revision_prompt` 只调整可操作的问题页版式，不改事实和已通过页面，重新校验并生成提示词。
+4. 截图直接还原跳过上述步骤。非宽屏新做时将系统提示里的固定 16:9 改为用户画布比例。
+
 ## 项目 JSON
 
 以下是一页项目的示例。多页时按顺序增加 `pages`，`page_no` 从 1 连续编号。文本框按规范化原稿填写。
@@ -9,6 +28,8 @@
 ```json
 {
   "source_mode": "text",
+  "page_count": 1,
+  "style_notes": "浅色背景，深蓝标题，线性图标。",
   "source_file": "brief.txt",
   "canvas": {"width": 2048, "height": 1152},
   "design_mode": "professional",
@@ -27,9 +48,7 @@
       "icon_style": "简洁线性图标",
       "line_style": "细线连接"
     },
-    "layout_families": ["hero_with_supporting_cards", "split_left_right", "timeline_horizontal"],
-    "prompt_compression": "compressed",
-    "prompt_max_chars": 1800
+    "layout_families": ["hero_with_supporting_cards", "split_left_right", "timeline_horizontal"]
   },
   "pages": [{
     "page_no": 1,
@@ -38,7 +57,12 @@
     "bullets": ["第一条有依据的事实"],
     "source_anchor_ids": ["S01"],
     "layout_family": "hero_with_supporting_cards",
-    "visual_brief": "主体视觉、信息层级与留白要求",
+    "layout_intent": {"intent": "key_message", "content_role": "context", "density": "medium", "item_count": 1, "has_metrics": false, "has_process": false, "visual_priority": "high"},
+    "layout_reason": "以主视觉突出项目结论，辅助区呈现证据。",
+    "layout_slots": ["项目结论区", "主视觉区", "事实依据区"],
+    "element_plan": {"primitives": ["重点标记"], "icon_topics": ["项目"], "diagram_type": "无"},
+    "page_richness": "medium",
+    "visual_suggestion": "主视觉居左，右侧留出结论与证据区",
     "difference_from_previous": "",
     "reference_image": "images/page_01_reference.png",
     "resize_mode": "contain",
@@ -84,7 +108,9 @@
 
 ```text
 python scripts/deck_cli.py doctor
-python scripts/deck_cli.py anchors --source brief.txt --pages 6 --output anchors.json
+python scripts/deck_cli.py style-analysis --project project.json --output style-request.json
+python scripts/deck_cli.py planning --project project.json --output planning.json
+python scripts/deck_cli.py anchors --source brief.txt --pages 1 --output anchors.json
 python scripts/deck_cli.py validate --project project.json
 python scripts/deck_cli.py prompts --project project.json --output prompts.json
 python scripts/deck_cli.py normalize --project project.json --work-dir work

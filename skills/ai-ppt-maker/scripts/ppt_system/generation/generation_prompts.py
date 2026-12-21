@@ -1,0 +1,266 @@
+from __future__ import annotations
+
+from typing import Any
+
+from ppt_system.generation.design_grammar import (
+    build_prompt_anchor,
+    format_layout_family_for_prompt,
+)
+from ppt_system.generation.page_richness import build_page_richness_render_guidance, normalize_page_richness_level
+from ppt_system.generation.prompt_visual_guidance import (
+    build_no_reference_visual_guidance,
+    build_template_quality_guidance,
+    has_explicit_style_context,
+)
+from ppt_system.generation.reference_shape_constraints import (
+    build_compact_shape_clarity_line,
+)
+from ppt_system.generation.reference_style_adherence import (
+    build_reference_style_adherence_prompt_lines,
+    normalize_reference_style_adherence,
+)
+
+
+def build_reference_prompt_by_mode(
+    page: dict[str, Any],
+    style_notes: str,
+    image_width: int,
+    image_height: int,
+    *,
+    prompt_mode: str,
+    style_guide: dict[str, Any] | None = None,
+    has_reference_images: bool = False,
+    reference_style_adherence: str = "balanced",
+) -> str:
+    normalized_mode = str(prompt_mode).strip().lower()
+    if normalized_mode == "compact":
+        prompt = build_compact_reference_prompt(
+            page,
+            style_notes,
+            image_width,
+            image_height,
+            style_guide=style_guide,
+            has_reference_images=has_reference_images,
+            reference_style_adherence=reference_style_adherence,
+        )
+        return prompt
+    if normalized_mode == "slot_brief":
+        prompt = build_slot_brief_reference_prompt(
+            page,
+            style_notes,
+            image_width,
+            image_height,
+            style_guide=style_guide,
+            has_reference_images=has_reference_images,
+            reference_style_adherence=reference_style_adherence,
+        )
+        return prompt
+    raise ValueError(f"未知的一阶段提示词模式：{prompt_mode}")
+
+
+def build_compact_reference_prompt(
+    page: dict[str, Any],
+    style_notes: str,
+    image_width: int,
+    image_height: int,
+    *,
+    style_guide: dict[str, Any] | None = None,
+    has_reference_images: bool = False,
+    reference_style_adherence: str = "balanced",
+) -> str:
+    style_guide = style_guide or {}
+    title = str(page.get("title", f"第 {page.get('page_no', '')} 页")).strip()
+    summary = str(page.get("summary", "")).strip()
+    visual_suggestion = collect_visual_suggestion(page)
+    layout_family = format_layout_family_for_prompt(page.get("layout_family", "grid_n_x_m"))
+    bullets = collect_page_bullets(page)
+    slots = collect_page_slots(page)
+    anchor = build_style_anchor(style_guide, style_notes=style_notes)
+    page_richness = normalize_page_richness_level(page.get("page_richness", "medium"))
+    adherence = normalize_reference_style_adherence(reference_style_adherence, "balanced")
+
+    lines = [
+        f"生成一张 {image_width}x{image_height}、16:9 的中文 PPT 单页效果图，文字必须清晰可读。",
+        f"页面主题：{title}",
+    ]
+    if summary:
+        lines.append(f"核心表达：{summary}")
+    if bullets:
+        lines.append("必须体现的要点：")
+        lines.extend(f"- {bullet}" for bullet in select_prompt_bullets(bullets))
+    if slots:
+        lines.append(f"信息分区：{'；'.join(slots[:4])}")
+    if has_reference_images:
+        lines.extend(
+            build_reference_style_adherence_prompt_lines(
+                adherence,
+                has_reference_images=has_reference_images,
+            )
+        )
+    else:
+        visual_guidance = build_no_reference_visual_guidance(style_notes, style_guide, mode="compact")
+        if visual_guidance:
+            lines.append(visual_guidance)
+    if visual_suggestion:
+        lines.append(f"本页视觉建议：{visual_suggestion}")
+    if adherence == "strict" and has_reference_images:
+        lines.append(f"版式：严格贴合 {layout_family} 的骨架和原稿图模块秩序。")
+    elif adherence == "loose" and has_reference_images:
+        lines.append(f"版式：参考 {layout_family}，模块数量和局部编排可按内容重组。")
+    else:
+        lines.append(f"版式：必须采用 {layout_family}，按内容复杂度自适应模块数量和局部编排。")
+    lines.append(f"信息密度：{build_page_richness_render_guidance(page_richness)}")
+    if anchor:
+        lines.append(f"视觉锚点：{anchor}")
+    if style_notes:
+        lines.append(f"用户风格说明：{style_notes}")
+    lines.append(build_compact_shape_clarity_line(style_guide))
+    lines.append("不要乱码、不要堆装饰，优先让信息关系清楚。")
+    return "\n".join(lines)
+
+
+def build_slot_brief_reference_prompt(
+    page: dict[str, Any],
+    style_notes: str,
+    image_width: int,
+    image_height: int,
+    *,
+    style_guide: dict[str, Any] | None = None,
+    has_reference_images: bool = False,
+    reference_style_adherence: str = "balanced",
+) -> str:
+    style_guide = style_guide or {}
+    title = str(page.get("title", f"第 {page.get('page_no', '')} 页")).strip()
+    summary = str(page.get("summary", "")).strip()
+    visual_suggestion = collect_visual_suggestion(page)
+    layout_family = format_layout_family_for_prompt(page.get("layout_family", "grid_n_x_m"))
+    bullets = collect_page_bullets(page)
+    slots = collect_page_slots(page)
+    anchor = build_style_anchor(style_guide, style_notes=style_notes)
+    page_richness = normalize_page_richness_level(page.get("page_richness", "medium"))
+    adherence = normalize_reference_style_adherence(reference_style_adherence, "balanced")
+
+    lines = [
+        f"请生成一张 {image_width}x{image_height}、16:9 的中文 PPT 单页效果图，文字清晰可读。",
+    ]
+    if has_reference_images:
+        lines.extend(
+            build_reference_style_adherence_prompt_lines(
+                adherence,
+                has_reference_images=has_reference_images,
+            )
+        )
+    else:
+        visual_guidance = build_no_reference_visual_guidance(style_notes, style_guide, mode="slot_brief")
+        if visual_guidance:
+            lines.append(visual_guidance)
+    lines.append(f"页面标题：{title}")
+    if summary:
+        lines.append(f"页面任务：{summary}")
+    if visual_suggestion:
+        lines.append(f"本页视觉建议：{visual_suggestion}")
+    if bullets:
+        lines.append("页面必须覆盖这些信息：")
+        lines.extend(f"- {bullet}" for bullet in select_prompt_bullets(bullets))
+    if slots:
+        lines.append("请围绕以下语义分区组织页面，而不是机械照抄固定构图：")
+        lines.extend(f"{index + 1}. {slot}" for index, slot in enumerate(slots[:5]))
+    if adherence == "strict" and has_reference_images:
+        lines.append(f"版式请严格贴近 {layout_family} 对应的原稿图骨架，卡片数量、层级关系和视觉节奏尽量与原稿图同源。")
+        lines.append("优先按原稿图的模块组织方式安排视觉重心、流程方向、卡片分组和图标组合。")
+    elif adherence == "loose" and has_reference_images:
+        lines.append(f"版式只需大致接近 {layout_family}，无需强行复刻具体卡片数量或指定图标。")
+        lines.append("你可以自主决定最适合的视觉重心、流程方向、卡片分组和图标组合。")
+    else:
+        lines.append(f"版式以 {layout_family} 为基准约束，保持框架统一，同时允许细节做适度调整。")
+        lines.append("请在统一框架下决定视觉重心、流程方向、卡片分组和图标组合。")
+    lines.append(f"信息密度：{build_page_richness_render_guidance(page_richness)}")
+    if anchor:
+        lines.append(f"视觉锚点：{anchor}")
+    if style_notes:
+        lines.append(f"用户风格说明：{style_notes}")
+    lines.append(build_compact_shape_clarity_line(style_guide))
+    lines.append(build_template_quality_guidance(style_notes, style_guide))
+    return "\n".join(lines)
+
+
+def collect_page_bullets(page: dict[str, Any]) -> list[str]:
+    bullets = page.get("bullets", [])
+    if isinstance(bullets, list):
+        cleaned = [str(item).strip() for item in bullets if str(item).strip()]
+        if cleaned:
+            return cleaned
+
+    texts = page.get("texts", [])
+    if not isinstance(texts, list):
+        return []
+    for item in texts:
+        if str(item.get("role", "")).strip() != "body":
+            continue
+        lines = []
+        for raw_line in str(item.get("text", "")).splitlines():
+            line = raw_line.strip().lstrip("•").strip()
+            if line:
+                lines.append(line)
+        if lines:
+            return lines
+    return []
+
+
+def select_prompt_bullets(bullets: list[str], *, max_items: int = 8) -> list[str]:
+    """选择送给生图模型的必要要点，避免固定截断造成核心模块丢失。"""
+
+    cleaned = [str(item).strip() for item in bullets if str(item).strip()]
+    if len(cleaned) <= max_items:
+        return cleaned
+    visible_count = max(1, max_items - 1)
+    return [
+        *cleaned[:visible_count],
+        _compose_overflow_prompt_bullet(cleaned[visible_count:]),
+    ]
+
+
+def _compose_overflow_prompt_bullet(items: list[str]) -> str:
+    headings = [_fact_heading(item) for item in items if str(item).strip()]
+    if not headings:
+        return "其他要点：按原文剩余事实归纳呈现。"
+    return "其他要点：" + "；".join(headings)
+
+
+def _fact_heading(text: str) -> str:
+    cleaned = str(text or "").strip()
+    for separator in ("：", ":"):
+        if separator in cleaned:
+            return cleaned.split(separator, 1)[0].strip()
+    return cleaned[:40].rstrip()
+
+
+def collect_page_slots(page: dict[str, Any]) -> list[str]:
+    slots = page.get("layout_slots", [])
+    if not isinstance(slots, list):
+        return []
+    return [str(slot).strip() for slot in slots if str(slot).strip()]
+
+
+def collect_visual_suggestion(page: dict[str, Any]) -> str:
+    suggestions = [str(page.get(field) or "").strip() for field in ("visual_suggestion", "style_constraints")]
+    return "；".join(dict.fromkeys(value for value in suggestions if value))
+
+
+def build_style_anchor(style_guide: dict[str, Any] | None = None, *, style_notes: str = "") -> str:
+    style_guide = style_guide or {}
+    if not has_explicit_style_context(style_notes, style_guide):
+        return ""
+
+    # fallback 风格锚点多为通用模板话；最终 prompt 用用户风格说明即可。
+    if str(style_guide.get("source", "")).strip() == "fallback":
+        return ""
+
+    prompt_anchor = str(style_guide.get("prompt_anchor", "")).strip()
+    if prompt_anchor:
+        return prompt_anchor
+
+    style_core = style_guide.get("style_core", {})
+    if not isinstance(style_core, dict):
+        return ""
+    return build_prompt_anchor({"style_core": style_core})

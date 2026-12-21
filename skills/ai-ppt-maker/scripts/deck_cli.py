@@ -59,6 +59,11 @@ def build_parser() -> argparse.ArgumentParser:
     anchors.add_argument("--pages", required=True, type=int)
     anchors.add_argument("--output", type=Path)
 
+    for name, help_text in (("style-analysis", "输出参考图风格分析提示。"), ("planning", "输出含候选版式的内容规划提示。")):
+        request = commands.add_parser(name, help=help_text)
+        _add_project(request)
+        request.add_argument("--output", type=Path)
+
     validate = commands.add_parser("validate", help="校验规划、事实与文字层。")
     _add_project(validate)
     validate.add_argument("--require-text-boxes", action="store_true")
@@ -130,6 +135,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     project, source = _load(args)
+    if args.command in ("style-analysis", "planning"):
+        from skill_core.planning import planning_request, style_request
+
+        request = style_request(project) if args.command == "style-analysis" else planning_request(project, source)
+        _write_result(request, args.output)
+        return 0
     if args.command == "validate":
         errors = validate_project(
             project,
@@ -150,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("项目校验失败：\n- " + "\n- ".join(errors))
 
     if args.command == "prompts":
-        _write_result({"prompts": build_prompts(project)}, args.output)
+        _write_result(build_prompts(project, source), args.output)
     elif args.command == "normalize":
         from skill_core.images import normalize_references
 
