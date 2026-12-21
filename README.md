@@ -50,7 +50,7 @@ npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai
 - **Codex**：输入「用 `$ai-ppt-maker` 根据这份材料制作 8 页可编辑 PPT」。
 - **Antigravity**：输入 `/ai-ppt-maker`，再附上材料和页数要求。[Antigravity Skill 使用文档](https://antigravity.google/docs/skills/#invoking-skills-in-the-antigravity-app)
 
-首次使用请在独立 Python 环境安装 Skill 的 [requirements.txt](skills/ai-ppt-maker/requirements.txt)。Windows 本机回看可使用能通过 `doctor` 渲染检查的 Microsoft PowerPoint 或 WPS 演示。随包源码保留原项目的非商业使用许可证。
+首次使用请在独立 Python 环境安装 Skill 的 [requirements.txt](skills/ai-ppt-maker/requirements.txt)。Windows 本机回看可使用能通过 `doctor` 渲染检查的 Microsoft PowerPoint 或 WPS 演示。随包源码采用 MIT 许可证。
 
 ## ⚠️ 注意
 我目前只推荐在 **Codex** 或 **Antigravity** 中使用 `ai-ppt-maker` Skill。Codex 推荐 **GPT-6.2 Sol**，Antigravity 推荐 **Gemini 4 Neon**。生图使用对应平台默认调用的图片模型。
@@ -495,12 +495,8 @@ python tools/continue_from_reference_image.py --resume-job <job_id>
 
 ## 📄 许可证
 
-本项目采用 **非商业使用许可证（Non-Commercial Use License）**。
+本项目采用 **MIT License** 开源许可证，允许个人及商业使用、修改、再分发和销售。
 
-- ✅ 允许：个人学习、研究、教育用途
-- ✅ 允许：非商业性质的内部使用
-- ❌ 禁止：未经授权的任何商业使用
-
-如需商业授权，请联系作者：**1624899229@qq.com**
+使用或再分发本项目源码时，需保留原版权声明及 MIT 许可证声明。随项目分发的第三方素材及依赖遵循各自的许可证。
 
 详见 [LICENSE](LICENSE) 文件。

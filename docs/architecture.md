@@ -191,7 +191,7 @@ AI PPT Maker 是一个端到端的 AI 驱动 PPT 自动制作系统。用户输�
 | `package.json` | 根目录 Node.js 依赖，仅含 `playwright`（用于浏览器 UI 测试/自动化） |
 | `.env.example` | 环境变量模板，展示 OpenAI 兼容 chat 和 image API 的 Base URL 和 Key 所需的变量名 |
 | `.gitignore` | Git 忽略规则：`.env`、`config.local.json`、`output/`、`__pycache__`、`node_modules`、临时文档、审计脚本等 |
-| `LICENSE` | 非商业使用许可证 |
+| `LICENSE` | MIT 开源许可证 |
 
 ---
 

@@ -1,21 +1,21 @@
-Non-Commercial Use License
+MIT License
 
 Copyright (c) 2026 1624899229@qq.com
 
-本项目采用非商业使用许可证。
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-允许：
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-- 个人学习、研究、教育用途。
-- 非商业性质的内部使用。
-
-禁止：
-
-- 未经授权的任何商业使用，包括但不限于销售、出租、商业部署、商业集成、商业培训、商业咨询、商业演示、商业产品或服务中的使用。
-- 未经授权移除、隐藏或修改本许可证声明。
-
-如需商业授权，请联系作者：1624899229@qq.com
-
-免责声明：
-
-本项目按“现状”提供，不附带任何明示或暗示担保。作者不对使用本项目造成的任何直接或间接损失承担责任。
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
