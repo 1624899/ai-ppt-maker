@@ -1,12 +1,13 @@
 <p align="center">
   <h1 align="center">🎨 AI PPT Maker</h1>
   <p align="center">
-    <strong>基于 AI 的全自动多页 PPT 生成系统</strong>
+    <strong>AI PPT Maker Skill · 把图片和文字变成可编辑的 PPT</strong>
   </p>
   <p align="center">
-    输入长文内容 → AI 规划版式与风格 → 自动生成精美配图 → 导出可编辑分层 PPTX
+    还原一张图，沿用它的风格做一整套，或直接从文字开始。
   </p>
   <p align="center">
+    <a href="#-skill-实作展示">Skill 实作展示</a> •
     <a href="#-效果演示">效果演示</a> •
     <a href="#-在-codex-或-antigravity-中使用-skill">Skill 安装</a> •
     <a href="#-快速开始">快速开始</a> •
@@ -23,9 +24,58 @@
 
 ## ✨ 项目简介
 
-AI PPT Maker 是一个端到端的 AI 驱动 PPT 自动制作系统。你可以输入一段长文内容和可选的风格参考图，让系统自动完成内容规划、版式设计、配图生成和可编辑 PPT 导出的全流程；也可以直接上传已有整页原稿图，把它登记为任务原稿图并从元素图阶段继续转换。
+**推荐在 Codex 或 Antigravity 中使用 [AI PPT Maker Skill](skills/ai-ppt-maker/SKILL.md)。** 做好的 PPT 可以在 PowerPoint 或 WPS 中继续改文字、移动素材、调整版式。
 
-系统采用 **Flask 后端 + React/Vite 前端** 架构，内置完整的 Web 创作工作区，支持任务管理、实时进度追踪、Agent 辅助编辑、图片标注和多图上传预览等交互功能。
+- **有原图，想还原成 PPT。** 发来截图、海报或设计稿，无论什么风格，Skill 都会按原图逐区还原文字、配色和图文布局。按作者的实际使用经验，视觉还原度在 **90% 以上**。
+- **喜欢一张图的风格，想用自己的内容做一整套。** 给一张参考图和新内容，Skill 会提取配色、字体风格和留白规律，再根据每页内容灵活排版。比如用同一套视觉风格做出大图封面、方案对比页和项目时间轴。
+- **只有内容，没有参考图。** 给一份讲稿、提纲或报告，Skill 会根据主题、受众和使用场景选择合适的风格，安排每页重点，设计版式并搭配插图。
+
+Skill 可独立使用。仓库也提供 Web 工作区，方便管理任务、跟踪进度和预览导出结果。
+
+## 🖼️ Skill 实作展示
+
+### 从截图还原可编辑 PPT
+
+**左侧是原图，右侧是还原后的 PPT 在 WPS 中的实际效果。** 两页都保留了深蓝侧栏和医学插图，文字、卡片、时间轴和箭头可以单独修改。
+
+<p align="center">
+  <img src="docs/readme-assets/skill-research-source.png" alt="研究背景与核心问题原稿" width="49%">
+  <img src="docs/readme-assets/skill-research-result.png" alt="研究背景与核心问题的 WPS 渲染效果" width="49%">
+</p>
+
+<p align="center">
+  <img src="docs/readme-assets/skill-timeline-source.png" alt="研究设计与技术路线原稿" width="49%">
+  <img src="docs/readme-assets/skill-timeline-result.png" alt="研究设计与技术路线的 WPS 渲染效果" width="49%">
+</p>
+
+### 从一张参考图延伸出新页面
+
+先用 Skill 把一张参考图还原成可编辑的 PPT，再给它一份关于「效率与成本」的新文案。第二页沿用了参考图的蓝白配色和立体质感，把原来的环形布局改成左右对照，分别展示单页制作时间和额度消耗。
+
+![《效率与成本》在 WPS 中的实际效果，左侧展示制作时间，右侧展示额度消耗](docs/readme-assets/skill-efficiency.png)
+
+### 同一种风格，四种版式
+
+这套宣传稿沿用蓝白配色和波纹背景。封面突出主标题，内容页用图文分区展示案例，数据页并排列出图表和说明，流程页按三个步骤展开。
+
+<p align="center">
+  <img src="docs/readme-assets/skill-blue-1.png" alt="蓝白商务封面" width="49%">
+  <img src="docs/readme-assets/skill-blue-3.png" alt="图文混排的内容设计页" width="49%">
+</p>
+
+<p align="center">
+  <img src="docs/readme-assets/skill-blue-4.png" alt="柱状图与编辑说明" width="49%">
+  <img src="docs/readme-assets/skill-blue-6.png" alt="三步制作流程" width="49%">
+</p>
+
+### 还原后还能改图表数据
+
+园区能源案例中，流程图的节点和箭头可以单独移动。四张图表都能打开内嵌的 Excel 数据表，修改数据后图表随之更新。演示数据根据原图趋势模拟。
+
+<p align="center">
+  <img src="docs/readme-assets/skill-energy-1.png" alt="园区能源系统流程图和负荷曲线" width="49%">
+  <img src="docs/readme-assets/skill-energy-2.png" alt="预测区间和堆叠面积图" width="49%">
+</p>
 
 ## 🧩 在 Codex 或 Antigravity 中使用 Skill
 
