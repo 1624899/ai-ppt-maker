@@ -1,38 +1,71 @@
+<h1 align="center"><img src="docs/readme-assets/banner.webp" width="100%" alt="AI PPT Maker"></h1>
+
+<p align="center"><strong>把截图、设计稿和文字变成可编辑的 PowerPoint。</strong></p>
+
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+
 <p align="center">
-  <h1 align="center">🎨 AI PPT Maker</h1>
-  <p align="center">
-    <strong>AI PPT Maker Skill · 把图片和文字变成可编辑的 PPT</strong>
-  </p>
-  <p align="center">
-    还原一张图，沿用它的风格做一整套，或直接从文字开始。
-  </p>
-  <p align="center">
-    <a href="#-skill-实作展示">Skill 实作展示</a> •
-    <a href="#-效果演示">效果演示</a> •
-    <a href="#-在-codex-或-antigravity-中使用-skill">Skill 安装</a> •
-    <a href="#-快速开始">快速开始</a> •
-    <a href="#-核心特性">核心特性</a> •
-    <a href="#-架构总览">架构总览</a> •
-    <a href="#-项目结构">项目结构</a> •
-    <a href="#-请我喝一杯咖啡">请我喝咖啡</a> •
-    <a href="docs/architecture.md">架构文档</a> •
-    <a href="docs/runbook.md">运行手册</a>
-  </p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-087F70?style=flat-square" alt="MIT License"></a>
+  <a href="skills/ai-ppt-maker/SKILL.md"><img src="https://img.shields.io/badge/Skill-Codex%20%7C%20Antigravity-3456E8?style=flat-square" alt="Codex and Antigravity"></a>
+  <a href="#gallery"><img src="https://img.shields.io/badge/PPTX-editable-D44B26?style=flat-square" alt="Editable PPTX"></a>
+  <a href="https://github.com/1624899/ai-ppt-maker/stargazers"><img src="https://img.shields.io/github/stars/1624899/ai-ppt-maker?style=flat-square&amp;color=F4B829" alt="GitHub stars"></a>
 </p>
 
----
+<p align="center"><a href="#install">安装 Skill</a> · <a href="#gallery">效果对比</a> · <a href="#web">Web 工作区</a> · <a href="#dev">开发文档</a> · <a href="#support">请我喝咖啡</a></p>
 
-## ✨ 项目简介
+![WPS 实际渲染动图，依次修改标题、更换色块填充、移动局部照片](docs/readme-assets/editing.gif)
 
-**推荐在 Codex 或 Antigravity 中使用 [AI PPT Maker Skill](skills/ai-ppt-maker/SKILL.md)。** 做好的 PPT 可以在 PowerPoint 或 WPS 中继续改文字、移动素材、调整版式。
+**[下载这页可编辑 PPTX](docs/readme-assets/editable-slide.pptx)** · [查看 WPS 对象选框实拍](docs/readme-assets/skill-editorial-wps.png)
 
-- **有原图，想还原成 PPT。** 发来截图、海报或设计稿，无论什么风格，Skill 都会按原图逐区还原文字、配色和图文布局。按作者的实际使用经验，视觉还原度在 **90% 以上**。
-- **喜欢一张图的风格，想用自己的内容做一整套。** 给一张参考图和新内容，Skill 会提取配色、字体风格和留白规律，再根据每页内容灵活排版。比如用同一套视觉风格做出大图封面、方案对比页和项目时间轴。
-- **只有内容，没有参考图。** 给一份讲稿、提纲或报告，Skill 会根据主题、受众和使用场景选择合适的风格，安排每页重点，设计版式并搭配插图。
+动图由这份样例在 WPS 中的实际渲染帧合成。你可以改标题、给棕色色块换色，或单独移动右下角的照片。整页包含 11 个文本框、6 个形状、4 个 SVG 图标和 2 张照片。
 
-Skill 可独立使用。仓库也提供 Web 工作区，方便管理任务、跟踪进度和预览导出结果。
+| 手头有什么 | 可以这样告诉 AI |
+| --- | --- |
+| 一张截图 | 还原这页的配色和布局，让标题、卡片和箭头可以分别移动。 |
+| 一张参考图和一份新报告 | 沿用参考图的字体和留白，把报告做成封面、对比页和时间轴。 |
+| 一份讲稿 | 做一套 8 页的项目汇报，保留原文数字，最后一页列出下一步计划。 |
 
-## 🖼️ Skill 实作展示
+<a id="install"></a>
+
+## 安装 Skill
+
+[AI PPT Maker Skill](skills/ai-ppt-maker/SKILL.md) 随包提供内容锚点、画布适配、素材切分和 PPTX 导出工具。Codex 或 Antigravity 负责规划内容，并调用各自默认的生图工具。使用 Skill 无需启动本项目的 Web 服务，也无需配置项目的模型 API。
+
+### 1. 安装到客户端
+
+安装需要 Node.js 22.20 或更高版本以及 `npx`。选一条命令全局安装，供所有项目使用。[skills CLI 支持的客户端与目录](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
+
+```powershell
+# Codex
+npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker --agent codex --global --copy --yes
+
+# Antigravity
+npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker --agent antigravity --global --copy --yes
+```
+
+只想安装到当前项目时，先进入项目根目录，再用对应命令去掉 `--global`。两种客户端都会从该项目的 `.agents/skills/` 读取 Skill。
+
+### 2. 准备 Python 环境
+
+在独立的 Python 3.10+ 环境中，进入已安装的 `ai-ppt-maker` 目录（包含 `SKILL.md`），安装[依赖](skills/ai-ppt-maker/requirements.txt)并检查本机环境。
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/deck_cli.py doctor
+```
+
+在 Windows 上回看导出效果时，请用通过渲染检查的 PowerPoint 或 WPS 演示。
+
+### 3. 发起第一次制作
+
+- **Codex**：输入「用 `$ai-ppt-maker` 根据这份材料制作 8 页可编辑 PPT」。
+- **Antigravity**：输入 `/ai-ppt-maker`，再附上材料和页数要求。[Antigravity Skill 使用文档](https://antigravity.google/docs/skills/#invoking-skills-in-the-antigravity-app)
+
+> 作者推荐在 Codex 中使用 GPT-6.2 Sol，在 Antigravity 中使用 Gemini 4 Neon。生图由客户端调用默认图片模型。
+
+<a id="gallery"></a>
+
+## 原图与可编辑 PPT 对比
 
 ### 从截图还原可编辑 PPT
 
@@ -47,6 +80,9 @@ Skill 可独立使用。仓库也提供 Web 工作区，方便管理任务、跟
   <img src="docs/readme-assets/skill-timeline-source.png" alt="研究设计与技术路线原稿" width="49%">
   <img src="docs/readme-assets/skill-timeline-result.png" alt="研究设计与技术路线的 WPS 渲染效果" width="49%">
 </p>
+
+<details>
+<summary><strong>查看更多案例 · 风格迁移、四种版式、对象编辑和图表数据</strong></summary>
 
 ### 从一张参考图延伸出新页面
 
@@ -74,12 +110,6 @@ Skill 可独立使用。仓库也提供 Web 工作区，方便管理任务、跟
 
 ![复古摄影画册风格的 Skill 核心特性页](docs/readme-assets/skill-editorial.png)
 
-**在 WPS 里，文字和形状都能直接编辑。** 这一页包含 11 个原生文本框、6 个原生形状、4 个 SVG 图标和 2 张照片。你可以直接改标题、调整色块填充，也可以单独移动图标，或只替换右下角的眼部特写。
-
-下图是同一页在 WPS 中的编辑截图。选中多个对象后，可以看到各自的边框和旋转手柄。
-
-![WPS 编辑截图，标题、正文、图标、色块和两张照片分别显示选框](docs/readme-assets/skill-editorial-wps.png)
-
 ### 还原后还能改图表数据
 
 园区能源案例中，流程图的节点和箭头可以单独移动。四张图表都能打开内嵌的 Excel 数据表，修改数据后图表随之更新。演示数据根据原图趋势模拟。
@@ -89,35 +119,11 @@ Skill 可独立使用。仓库也提供 Web 工作区，方便管理任务、跟
   <img src="docs/readme-assets/skill-energy-2.png" alt="预测区间和堆叠面积图" width="49%">
 </p>
 
-## 🧩 在 Codex 或 Antigravity 中使用 Skill
+</details>
 
-[AI PPT Maker Skill](skills/ai-ppt-maker/SKILL.md) 随包提供内容锚点、画布适配、素材切分和 PPTX 导出工具。Codex 或 Antigravity 负责规划内容，并调用各自默认的生图工具。使用 Skill 无需启动本项目的 Web 服务，也无需配置项目的模型 API。
+<a id="web"></a>
 
-### 安装
-
-安装需要 Node.js 22.20 或更高版本以及 `npx`。选一条命令全局安装，供所有项目使用。[skills CLI 支持的客户端与目录](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
-
-```powershell
-# Codex
-npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker --agent codex --global --copy --yes
-
-# Antigravity
-npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai-ppt-maker --agent antigravity --global --copy --yes
-```
-
-只想安装到当前项目时，先进入项目根目录，再用对应命令去掉 `--global`。两种客户端都会从该项目的 `.agents/skills/` 读取 Skill。
-
-### 使用
-
-- **Codex**：输入「用 `$ai-ppt-maker` 根据这份材料制作 8 页可编辑 PPT」。
-- **Antigravity**：输入 `/ai-ppt-maker`，再附上材料和页数要求。[Antigravity Skill 使用文档](https://antigravity.google/docs/skills/#invoking-skills-in-the-antigravity-app)
-
-首次使用请在独立 Python 环境安装 Skill 的 [requirements.txt](skills/ai-ppt-maker/requirements.txt)。Windows 本机回看可使用能通过 `doctor` 渲染检查的 Microsoft PowerPoint 或 WPS 演示。随包源码采用 MIT 许可证。
-
-## ⚠️ 注意
-我目前只推荐在 **Codex** 或 **Antigravity** 中使用 `ai-ppt-maker` Skill。Codex 推荐 **GPT-6.2 Sol**，Antigravity 推荐 **Gemini 4 Neon**。生图使用对应平台默认调用的图片模型。
-
-## 🖥️ 系统界面
+## Web 工作区
 
 当前 Web 工作区将任务中心、Agent 对话和 PPT Studio 预览导出集中在同一界面，方便围绕一份 PPT 持续协作。
 
@@ -125,48 +131,72 @@ npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai
   <img src="docs/readme-assets/system-interface.png" alt="AI PPT Maker 系统界面" width="100%">
 </p>
 
-## 📎 效果演示
+### 环境要求
 
-单页制作经验约为 **5 分钟**，使用约 **ChatGPT Plus 5 小时额度的 5%**。耗时与额度随模型、内容和改稿轮数变化。
+- **Python** 3.10+
+- **Node.js** 20.19+（20.x）或 22.12+（用于前端构建）
+- **OpenAI 兼容 API**：需要可用的对话模型和图像生成模型
 
-### Gemini Showcase
+### 1. 克隆仓库
 
-[下载 Geminishowcase.pptx](Geminishowcase.pptx) · 6 页 · 16∶9 · **20 枚原生 Lucide SVG + 2 组内嵌 Excel 图表 + 独立分层素材**
+```bash
+git clone https://github.com/1624899/ai-ppt-maker.git
+cd ai-ppt-maker
+```
 
-以下 6 张预览图均从该 PPTX 导出。下载后可在 PowerPoint 或 WPS 演示中体验。
-- **第 1 / 3 / 5 页**：直接拖拽右侧 3D 玻璃分层模型、独立 3D 蓝金棱镜与三联画廊，底层排版与卡片保持完整；
-- **第 2 / 3 页**：右键单击柱状图或圆环图选择「编辑数据」，修改内嵌 Excel 表格实时驱动图形更新；
-- **全套 6 页**：点击任意图标均为独立 **Lucide 矢量 SVG**，支持无损缩放与一键改色，所有中英文文本框均可自由改字换字体。
+### 2. 安装后端依赖
 
-![封面：AI PPT Maker 高定深色主视觉与 3D 分层玻璃结构](docs/readme-assets/showcase-01-hero.webp)
+```bash
+python -m pip install -r requirements.txt
+```
 
-<p align="center">
-  <img src="docs/readme-assets/showcase-02-efficiency.webp" alt="第 2 页：~5 分钟出片与约 5% 额度对比（PowerPoint 原生柱状图）" width="49%">
-  <img src="docs/readme-assets/showcase-03-anatomy.webp" alt="第 3 页：Bento Grid 全要素可编辑解剖（独立 3D 棱镜 + 6 枚 Lucide SVG + 原生圆环图）" width="49%">
-</p>
+### 3. 安装并构建前端
 
-<p align="center">
-  <img src="docs/readme-assets/showcase-04-pipeline.webp" alt="第 4 页：两阶段剥离与本机双轮回看及截图直通模式" width="49%">
-  <img src="docs/readme-assets/showcase-05-styles.webp" alt="第 5 页：深色视觉高潮页与多风格 3D 悬浮画廊" width="49%">
-</p>
+```bash
+cd web_ui
+npm install
+npm run build
+cd ..
+```
 
-<p align="center">
-  <img src="docs/readme-assets/showcase-06-quickstart.webp" alt="第 6 页：30 秒接入 Codex Skill 终端指令收尾页" width="100%">
-</p>
+### 4. 启动并配置模型
 
-### GPT Showcase
+```bash
+python main.py
+```
 
-[下载 Gptshowcase.pptx](Gptshowcase.pptx) · 6 页 · 16∶9 · **12 个独立 Lucide SVG 对象与 3 张原生图表**，包括带次坐标轴的柱线组合图。
+打开 [本地工作区](http://127.0.0.1:7860)，在「模型配置」中填写端点和 API Key。也可按 [.env.example](.env.example) 设置环境变量。请勿提交本机的 `.env`。
 
-![GPT Showcase 封面，深色底上的独立玻璃幻灯片图层](docs/readme-assets/gptshowcase-cover.webp)
+<details>
+<summary><strong>创建任务 · 从文本生成或导入已有设计稿</strong></summary>
 
-![GPT Showcase 内页视觉墙，展示制作效率、可编辑对象、制作流程和截图还原](docs/readme-assets/gptshowcase-visual-wall.webp)
+#### 从文本生成
 
-第 3 页可单独选中玻璃配图、文字和 SVG，第 5 页用可编辑柱线组合图还原一张增长简报。下图为本机 WPS 演示编辑态实拍，分别展示配图选择框与原生图表的「编辑数据」菜单。
+点击「创建任务」，选择「从文本生成」，填写任务内容、页数、画幅、输出模式和可选风格参考图。参考风格图上传后会显示缩略预览，可继续追加或单张删除。
 
-![WPS 编辑态实拍，玻璃配图选择框与原生图表编辑数据菜单](docs/readme-assets/gptshowcase-editing-wps.webp)
+#### 从已有原稿图继续
 
-## 🚀 核心特性
+点击「创建任务」，选择「从已有原稿图继续」，上传一张或多张整页原稿图。上传后每张图片会显示预览卡片，旁边的虚线加号框可继续添加图片，多张图片会按上传和追加顺序生成多页任务。
+
+导入模式下常用参数：
+
+| 参数 | 说明 |
+|------|------|
+| `画幅` | 目标任务的页面尺寸，导入图片会先规范到该画幅 |
+| `图片适配` | `拉伸填满` 会铺满画布；`等比留白` 会完整保留图片比例；`等比裁切` 会铺满画布但可能裁掉边缘 |
+| `图像质量` | 影响后续元素图转换质量和等待时间 |
+| `只登记为原稿图任务` | 勾选后任务停在原稿图完成状态，可稍后从任务继续生成可编辑元素 |
+
+</details>
+
+<a id="dev"></a>
+
+## 开发文档
+
+[架构文档](docs/architecture.md) · [运行手册](docs/runbook.md) · [Windows 打包](docs/desktop-packaging.md)
+
+<details>
+<summary><strong>核心特性</strong></summary>
 
 ### 🧠 智能内容规划
 - 对话模型自动分析长文，生成风格指南（`style_guide`）和逐页规划
@@ -209,7 +239,10 @@ npx --yes skills add https://github.com/1624899/ai-ppt-maker/tree/main/skills/ai
 - 页面版本管理，操作可回退
 - SSE 实时推送任务进度
 
-## 📐 架构总览
+</details>
+
+<details>
+<summary><strong>架构总览</strong></summary>
 
 ```mermaid
 flowchart TD
@@ -247,94 +280,14 @@ flowchart TD
 └─────────────────────────────────────────────────────────┘
 ```
 
-## 🏁 快速开始
+</details>
 
-### 环境要求
-
-- **Python** 3.10+
-- **Node.js** 18+（用于前端构建）
-- **OpenAI 兼容 API**：需要可用的对话模型和图像生成模型
-
-### 1. 克隆仓库
-
-```bash
-git clone https://github.com/1624899/ai-ppt-maker.git
-cd ai-ppt-maker
-```
-
-### 2. 安装后端依赖
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. 安装并构建前端
-
-```bash
-cd web_ui
-npm install
-npm run build
-cd ..
-```
-
-### 4. 配置模型
-
-首次运行后，在 Web 界面的「模型配置」页面录入 API Key 和模型端点即可，系统会自动将密钥安全写入本地 `.env` 文件。
-
-你也可以手动创建 `.env`：
-
-```env
-# 对话模型 API Key（用于内容规划和文字脚本生成）
-PPT_SYSTEM_CHAT_<CONFIG_ID>_API_KEY=sk-xxx
-
-# 图像模型 API Key（用于原稿图和元素图生成）
-PPT_SYSTEM_IMAGE_<CONFIG_ID>_API_KEY=sk-xxx
-```
-
-默认配置对应的变量名可参考 [.env.example](.env.example)。
-
-### 5. 启动服务
-
-```bash
-python main.py
-```
-
-访问 **http://127.0.0.1:7860** 即可开始使用。
-
-### 创建任务方式
-
-#### 从文本生成
-
-点击「创建任务」，选择「从文本生成」，填写任务内容、页数、画幅、输出模式和可选风格参考图。参考风格图上传后会显示缩略预览，可继续追加或单张删除。
-
-#### 从已有原稿图继续
-
-点击「创建任务」，选择「从已有原稿图继续」，上传一张或多张整页原稿图。上传后每张图片会显示预览卡片，旁边的虚线加号框可继续添加图片，多张图片会按上传和追加顺序生成多页任务。
-
-导入模式下常用参数：
-
-| 参数 | 说明 |
-|------|------|
-| `画幅` | 目标任务的页面尺寸，导入图片会先规范到该画幅 |
-| `图片适配` | `拉伸填满` 会铺满画布；`等比留白` 会完整保留图片比例；`等比裁切` 会铺满画布但可能裁掉边缘 |
-| `图像质量` | 影响后续元素图转换质量和等待时间 |
-| `只登记为原稿图任务` | 勾选后任务停在原稿图完成状态，可稍后从任务继续生成可编辑元素 |
-
-### 前端开发模式（可选）
-
-如果需要修改前端代码，可以启动 Vite 开发服务器：
-
-```bash
-cd web_ui
-npm run dev
-```
-
-前端开发服务默认运行在 `http://127.0.0.1:5173`，API 请求会自动代理到后端。
-
-## 📁 项目结构
+<details>
+<summary><strong>项目结构</strong></summary>
 
 ```
 ai-ppt-maker/
+├── skills/ai-ppt-maker/        # 独立 Skill、脚本和图标
 ├── main.py                     # Flask 后端启动入口
 ├── config.json                 # 全局配置（模型、尺寸、并发、重试等）
 ├── requirements.txt            # Python 依赖
@@ -377,7 +330,7 @@ ai-ppt-maker/
 │       ├── hooks/              #   自定义 Hooks
 │       └── utils/              #   工具函数
 ├── tools/                      # 维护与诊断工具
-├── tests/                      # 单元测试（43 个测试文件）
+├── tests/                      # 单元测试
 ├── scripts/                    # 辅助脚本
 ├── docs/                       # 项目文档
 │   ├── architecture.md         #   架构说明
@@ -387,7 +340,10 @@ ai-ppt-maker/
     └── <job_id>/               #   每个任务的工作目录
 ```
 
-## ⚙️ 配置说明
+</details>
+
+<details>
+<summary><strong>配置说明</strong></summary>
 
 仓库中的 `config.json` 是可提交的默认模板；本机私有覆盖写在 `config.local.json`，该文件已加入 `.gitignore`，不会提交。运行时会先读取 `config.json`，再合并同目录的 `config.local.json`，Web 设置页保存时也会优先写入本地覆盖文件。
 
@@ -398,8 +354,8 @@ ai-ppt-maker/
 | `default_pages` | 默认生成页数 | `4` |
 | `max_pages` | 最大页数限制 | `30` |
 | `default_image_preset` | 默认图片尺寸预设 | `landscape_2k` |
-| `stage1_concurrency` | 原稿图生成并发数 | `5` |
-| `stage2_concurrency` | 元素图生成并发数 | `5` |
+| `stage1_concurrency` | 原稿图生成并发数 | `10` |
+| `stage2_concurrency` | 元素图生成并发数 | `10` |
 | `request_retry_count` | 请求重试次数 | `4` |
 | `enable_design_grammar` | 启用设计语法系统 | `true` |
 | `enable_page_evaluation` | 启用页面质量评估 | `true` |
@@ -420,7 +376,10 @@ ai-ppt-maker/
 
 系统支持配置多组对话模型和生图模型，通过 Web 界面可视化管理。模型端点和激活模型可以保存在 `config.local.json`，API Key 不写入配置 JSON，统一通过环境变量安全存储，首次在 Web 界面保存时会自动创建 `.env` 文件。
 
-## 🔌 API 概览
+</details>
+
+<details>
+<summary><strong>API 概览</strong></summary>
 
 后端提供 RESTful API，主要端点：
 
@@ -459,10 +418,23 @@ curl -X POST http://127.0.0.1:7860/api/jobs \
 
 完整 API 文档参见 [运行手册](docs/runbook.md)。
 
-## 🧪 测试
+</details>
 
-项目包含 43 个测试文件，覆盖核心模块的单元测试：
+<details>
+<summary><strong>前端开发与测试</strong></summary>
 
+### 前端开发模式（可选）
+
+如果需要修改前端代码，可以启动 Vite 开发服务器：
+
+```bash
+cd web_ui
+npm run dev
+```
+
+前端开发服务默认运行在 `http://127.0.0.1:5173`，API 请求会自动代理到后端。
+
+### 测试与构建
 ```bash
 # 运行全部测试
 python -m pytest -q
@@ -472,7 +444,10 @@ cd web_ui
 npm run build
 ```
 
-## 📦 Windows 本地软件打包
+</details>
+
+<details>
+<summary><strong>Windows 本地软件打包</strong></summary>
 
 项目支持先以「本地 Web 软件」方式打包：前端构建为静态资源，Flask 后端由 PyInstaller 打成 Windows 可执行程序。
 
@@ -486,7 +461,10 @@ npm run build
 
 更多说明参见 [Windows 桌面打包说明](docs/desktop-packaging.md)。
 
-## 🛠️ 维护工具
+</details>
+
+<details>
+<summary><strong>维护工具</strong></summary>
 
 `tools/` 目录提供了一系列诊断和维护脚本：
 
@@ -513,11 +491,14 @@ python tools/continue_from_reference_image.py 图片转换 --create-only
 python tools/continue_from_reference_image.py --resume-job <job_id>
 ```
 
-## 🔧 技术栈
+</details>
+
+<details>
+<summary><strong>技术栈</strong></summary>
 
 | 层级 | 技术 |
 |------|------|
-| 前端框架 | React 19 + Vite 5 |
+| 前端框架 | React 19 + Vite 8 |
 | 前端动画 | Framer Motion |
 | 前端图标 | Lucide React |
 | 后端框架 | Flask (Python) |
@@ -526,6 +507,8 @@ python tools/continue_from_reference_image.py --resume-job <job_id>
 | AI 模型 | OpenAI 兼容 API（对话 + 图像生成） |
 | 任务持久化 | SQLite |
 | 真实渲染 | PowerPoint COM（可选） |
+
+</details>
 
 ## 🤝 参与贡献
 
@@ -536,6 +519,8 @@ python tools/continue_from_reference_image.py --resume-job <job_id>
 3. 提交更改：`git commit -m 'Add amazing feature'`
 4. 推送分支：`git push origin feature/amazing-feature`
 5. 发起 Pull Request
+
+<a id="support"></a>
 
 ## ☕ 请我喝一杯咖啡
 
